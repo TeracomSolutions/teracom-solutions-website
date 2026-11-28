@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import AccountingSetupHelp from '@/components/AccountingSetupHelp';
+import ConnectionSetupHelp, { hasSetupHelp } from '@/components/ConnectionSetupHelp';
 import AdminConnectionForm from '@/components/AdminConnectionForm';
 import AdminAddDevice, { DeviceActions } from '@/components/AdminMonitoredDevices';
 import AdminVoiceSample from '@/components/AdminVoiceSample';
@@ -24,6 +25,15 @@ function zohoReady(item) {
   const id = item.fields.find((field) => field.name === 'client_id');
   const secret = item.fields.find((field) => field.name === 'client_secret');
   return Boolean(id?.value && secret?.set);
+}
+
+// A card that also has its own page (Backups, Marketplace, Advertising...) links to it by name, so it is not a second
+// "Edit" next to the card's own Edit (Robert, 29 November 2026).
+const PAGE_NAMES = { '/admin/backups': 'Backups', '/admin/marketplace': 'Marketplace', '/admin/advertising': 'Advertising',
+  '/admin/freight': 'Freight', '/admin/suppliers': 'Suppliers' };
+function pageButton(href) {
+  const name = PAGE_NAMES[href.split('?')[0]];
+  return name ? `Open ${name}` : 'Open its page';
 }
 
 export default function AdminConnections({ initial, notice, platform = '' }) {
@@ -129,7 +139,7 @@ export default function AdminConnections({ initial, notice, platform = '' }) {
             {items.map((item) => (
               <article key={item.key} className="connection-card">
                 <header>
-                  <h3>{item.name}{ACCOUNTING_KEYS.includes(item.key) ? <> <AccountingSetupHelp connectionKey={item.key} redirectUri={item.redirect_uri} /></> : null}</h3>
+                  <h3>{item.name}{ACCOUNTING_KEYS.includes(item.key) ? <> <AccountingSetupHelp connectionKey={item.key} redirectUri={item.redirect_uri} /></> : null}{hasSetupHelp(item.key) ? <> <ConnectionSetupHelp connectionKey={item.key} name={item.name} /></> : null}</h3>
                   <span className={`admin-status is-${item.status}`}>{statusLabel(item.status)}</span>
                 </header>
                 <p className="admin-muted">{item.purpose}</p>
@@ -161,7 +171,7 @@ export default function AdminConnections({ initial, notice, platform = '' }) {
                     <a className="btn btn-secondary btn-sm" href={item.manage_href} target="_blank" rel="noopener noreferrer">Edit in Vercel</a>
                   ) : null}
                   {item.manage_href && item.manage_href.startsWith('/') ? (
-                    <Link className="btn btn-secondary btn-sm" href={item.manage_href}>Edit</Link>
+                    <Link className="btn btn-secondary btn-sm" href={item.manage_href}>{pageButton(item.manage_href)}</Link>
                   ) : null}
                   {item.device_id ? <DeviceActions item={item} onChanged={reload} /> : null}
                 </div>
