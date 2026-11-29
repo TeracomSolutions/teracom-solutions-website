@@ -4711,3 +4711,14 @@ button.admin-stat .admin-stat-value { color: var(--text, #fff); }
 
 /* Cap at RRP choices on Store > Pricing (2026-11-28) */
 .rrp-cap-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin: 8px 0 16px; max-height: 320px; overflow-y: auto; }
+
+/* Sales > Research (30 November 2026) */
+.research-ready { list-style: none; padding: 0; margin: 8px 0 16px; display: grid; gap: 6px; }
+.research-form { display: grid; gap: 10px; max-width: 640px; }
+.research-form input[type="text"] { width: 100%; }
+.research-actions { display: flex; gap: 6px; }
+.research-notes { margin: 8px 0; padding-left: 18px; color: var(--muted); }
+.research-product { border-top: 1px solid rgba(255,255,255,.08); padding: 16px 0; }
+.research-product h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
+.research-facts { margin: 8px 0; padding-left: 18px; }
+tr.is-selected td { background: rgba(255,255,255,.04); }
