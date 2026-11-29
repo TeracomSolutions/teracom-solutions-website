@@ -2,9 +2,17 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { stepLabel, statusLabel, statusTone, nextStep, stepButtons, describeCall, cents, orderStatusLabel } from '@/lib/orderView';
+import { stepLabel, statusLabel, statusTone, nextStep, stepButtons, describeCall, cents, orderStatusLabel, orderStatusTone } from '@/lib/orderView';
 import { formatDateTime } from '@/lib/adminFormat';
 import OrderStageStrip from '@/components/OrderStageStrip';
+
+// The address comes from Stripe as an object (line1, line2, city, state, postcode, country).
+function addressText(address) {
+  if (!address) return '-';
+  if (typeof address === 'string') return address;
+  const parts = [address.line1, String(address.line2 || '').toLowerCase() !== String(address.line1 || '').toLowerCase() ? address.line2 : null, address.city, address.state, address.postcode, address.country];
+  return parts.filter(Boolean).join(', ') || '-';
+}
 
 export default function AdminOrderDetail({ detail }) {
   const router = useRouter();
@@ -107,10 +115,10 @@ export default function AdminOrderDetail({ detail }) {
       <div className="admin-card">
         <h3 className="admin-heading">Order Details</h3>
         <p className="lead">Customer: {name} &lt;{email}&gt;</p>
-        <p>Phone: {phone}</p>
+        <p>Phone: {phone || '-'}</p>
         {job_reference && <p>Job reference: {job_reference}</p>}
         {abn && <p>ABN: {abn}</p>}
-        <p>Shipping address: {shipping_address}</p>
+        <p>Shipping address: {addressText(shipping_address)}</p>
         <p>Status: <span className={`admin-status is-${orderStatusTone(status)}`}>{orderStatusLabel(status)}</span></p>
         <p>Mode: {mode}</p>
         <p>Total: {cents(total_cents)}</p>
