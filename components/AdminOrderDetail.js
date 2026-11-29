@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { stepLabel, statusLabel, statusTone, nextStep, stepButtons, describeCall, cents, orderStatusLabel, orderStatusTone } from '@/lib/orderView';
+import { stepLabel, statusLabel, statusTone, nextStep, stepButtons, describeCall, callSummary, cents, orderStatusLabel, orderStatusTone } from '@/lib/orderView';
 import { formatDateTime } from '@/lib/adminFormat';
 import OrderStageStrip from '@/components/OrderStageStrip';
 
@@ -196,8 +196,28 @@ export default function AdminOrderDetail({ detail }) {
 
               {step.payload?.calls && step.payload.calls.length > 0 && (
                 <details style={{ marginBottom: '1rem' }}>
-                  <summary>What will be sent</summary>
-                  <pre>{JSON.stringify(step.payload.calls, null, 2)}</pre>
+                  <summary>{step.status === 'done' ? 'What was sent' : 'What will be sent'}</summary>
+                  {step.payload.calls.map((call, i) => {
+                    const summary = callSummary(call);
+                    return (
+                      <div key={i} style={{ margin: '0.5rem 0 1rem' }}>
+                        <p><strong>{summary.title}</strong></p>
+                        {summary.rows.length > 0 && (
+                          <table className="admin-table">
+                            <tbody>
+                              {summary.rows.map(([label, value], j) => (
+                                <tr key={j}><th scope="row" style={{ width: '14rem' }}>{label}</th><td>{value}</td></tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <details>
+                    <summary className="admin-muted">Technical detail (exactly what goes to Zoho)</summary>
+                    <pre>{JSON.stringify(step.payload.calls, null, 2)}</pre>
+                  </details>
                 </details>
               )}
 
