@@ -9,6 +9,7 @@ const FlowRequest = z.object({
   writes_enabled: z.boolean().optional(),
   mode: z.enum(['preview', 'test']).optional(),
   functions: z.record(z.string().max(40), z.boolean()).optional(),
+  po_tax_id: z.string().regex(/^[0-9]{1,30}$/).optional(),
 });
 
 export const GET = withAdminSession(async ({ token }) => NextResponse.json(await fetchZohoFlow(token)));
