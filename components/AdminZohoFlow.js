@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // Connections -> Zoho order flow (Robert, 2026-10-21): the switches for what the
 // website may do in Zoho Books. Everything is off until it is turned on, and a
@@ -35,6 +35,17 @@ export default function AdminZohoFlow({ initial }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [taxes, setTaxes] = useState(null);
+
+  // GST codes from Zoho Books, for purchase order lines (Zoho refuses a purchase order line without one).
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/admin/connections/zoho-flow/taxes')
+      .then((res) => res.json())
+      .then((data) => { if (alive) setTaxes(data); })
+      .catch(() => { if (alive) setTaxes({ taxes: [], error: 'Could not read the taxes from Zoho Books.' }); });
+    return () => { alive = false; };
+  }, []);
 
   if (!state) return null;
 
@@ -110,6 +121,34 @@ export default function AdminZohoFlow({ initial }) {
             ))}
           </ol>
         </>
+      )}
+
+      <h3>GST code for purchase orders</h3>
+      <p className="admin-muted" style={{ marginTop: 0 }}>
+        Zoho Books needs a tax code on every purchase order line. Choose the GST code your bookkeeping uses for purchases; our costs are sent excluding GST.
+      </p>
+      {taxes === null ? (
+        <p className="admin-muted">Reading the GST codes from Zoho Books...</p>
+      ) : taxes.error ? (
+        <p className="form-error">{taxes.error}</p>
+      ) : (
+        <p style={{ margin: '10px 0' }}>
+          <select
+            value={state.po_tax?.id || ''}
+            disabled={busy}
+            onChange={(event) => {
+              const chosen = (taxes.taxes || []).find((t) => t.id === event.target.value);
+              if (chosen) change({ po_tax_id: chosen.id }, 'Purchase orders use ' + chosen.name + '.');
+            }}
+            aria-label="GST code for purchase orders"
+          >
+            <option value="" disabled>Choose a GST code</option>
+            {(taxes.taxes || []).map((t) => (
+              <option key={t.id} value={t.id}>{t.name}{t.percentage !== undefined && t.percentage !== null ? ` (${t.percentage}%)` : ''}</option>
+            ))}
+          </select>
+          {!state.po_tax ? <span className="form-error"> Not chosen: purchase orders cannot be created in Zoho until it is.</span> : null}
+        </p>
       )}
 
       <h3>What it may create in Zoho</h3>
