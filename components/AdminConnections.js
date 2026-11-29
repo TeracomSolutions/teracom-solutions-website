@@ -9,7 +9,7 @@ import AdminConnectionForm from '@/components/AdminConnectionForm';
 import AdminAddDevice, { DeviceActions } from '@/components/AdminMonitoredDevices';
 import AdminVoiceSample from '@/components/AdminVoiceSample';
 import { checkedText, groupConnections, statusLabel, summarise, withResult } from '@/lib/connectionStatus';
-import { ACCOUNTING_KEYS, PLATFORM_NAMES, visibleConnections } from '@/lib/accountingPlatforms';
+import { ACCOUNTING_KEYS, CONNECT_NAMES, visibleConnections } from '@/lib/accountingPlatforms';
 
 // Admin -> Connections: one card per outside service, server or computer,
 // grouped, with Test, Edit and Manage. The list comes from the backend and
@@ -164,7 +164,7 @@ export default function AdminConnections({ initial, notice, platform = '' }) {
                   ) : null}
                   {item.oauth && zohoReady(item) ? (
                     <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)} onClick={() => connectAccounting(item.key)}>
-                      {busy === item.key + '-connect' ? 'Opening…' : item.connected ? 'Connect again' : `Connect to ${PLATFORM_NAMES[item.key] || item.name}`}
+                      {busy === item.key + '-connect' ? 'Opening…' : item.connected ? 'Connect again' : `Connect to ${CONNECT_NAMES[item.key] || item.name}`}
                     </button>
                   ) : null}
                   {item.manage_href && item.manage_href.startsWith('https://') ? (
@@ -175,7 +175,9 @@ export default function AdminConnections({ initial, notice, platform = '' }) {
                   ) : null}
                   {item.device_id ? <DeviceActions item={item} onChanged={reload} /> : null}
                 </div>
-                {item.redirect_uri && ACCOUNTING_KEYS.includes(item.key) ? (
+                {item.redirect_uri && item.key === 'ad_ebay' ? (
+                  <p className="connection-checked">In eBay&apos;s User Tokens, set your RuName&apos;s auth accepted URL to: <code>{item.redirect_uri}</code></p>
+                ) : item.redirect_uri && (ACCOUNTING_KEYS.includes(item.key) || item.oauth) ? (
                   <p className="connection-checked">Redirect URI to enter on the developer site: <code>{item.redirect_uri}</code></p>
                 ) : null}
                 {item.key === 'voice' && item.voice ? <AdminVoiceSample voice={item.voice} /> : null}
