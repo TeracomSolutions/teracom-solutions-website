@@ -84,25 +84,10 @@ export const ADMIN_AREAS = [
   { href: '/admin/about', label: 'About', group: 'system' },
 ];
 
-// The pages inside an area, shown as a sub-menu under it (the same pages as the area's own tabs).
-export const ADMIN_SUBMENUS = {
-  '/admin/sales': [
-    { path: '/admin/orders', title: 'Orders' },
-    { path: '/admin/sales', title: 'Sales' },
-  ],
-  '/admin/suppliers': [
-    { path: '/admin/suppliers', title: 'Data Feeds' },
-    { path: '/admin/catalog', title: 'Catalog' },
-    { path: '/admin/pricing', title: 'Pricing' },
-    { path: '/admin/brands', title: 'Brands' },
-    { path: '/admin/freight', title: 'Freight' },
-    { path: '/admin/review', title: 'Needs review' },
-    { path: '/admin/content', title: 'Photos and text' },
-    { path: '/admin/marketplace', title: 'Marketplace' },
-    { path: '/admin/specials', title: 'Specials' },
-  ],
-  // Website Data has its own tabs across the top of each page, so no list under it here (Robert, 28 November 2026).
-};
+// No sub-menus: every area with several pages has tabs across the top of its pages, so the menu stays one line per
+// area (Robert, 28 and 29 November 2026: Website Data, then Sales and Store). Kept as an empty map so the menu code
+// still works if an area ever needs one again.
+export const ADMIN_SUBMENUS = {};
 
 const ICONS = {
   '/admin': LayoutDashboard,
