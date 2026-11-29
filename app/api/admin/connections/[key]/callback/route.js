@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { adminSessionToken } from '@/lib/adminApi';
 import { finishAccountingConnect } from '@/lib/api/adminConnections';
-import { OAUTH_KEYS, PLATFORM_NAMES } from '@/lib/accountingPlatforms';
+import { CONNECT_KEYS, CONNECT_NAMES } from '@/lib/accountingPlatforms';
 
-// Xero, MYOB and QuickBooks send the browser back here after the sign-in: this is the Redirect URI to enter in
+// Xero, MYOB, QuickBooks and the advertising platforms (Google Ads, eBay, Pinterest, LinkedIn, Snapchat, Reddit,
+// TikTok) send the browser back here after the sign-in: this is the Redirect URI to enter in
 // each platform's developer site (/api/admin/connections/xero/callback and so on). It carries ?code=&state=, plus
 // ?realmId= from QuickBooks (the company) and ?businessId= from MYOB (the company file), or ?error= when access
 // was refused. The backend checks the state and swaps the code for the lasting token.
@@ -17,14 +18,15 @@ function back(req, key, outcome, reason) {
 
 export async function GET(req, ctx) {
   const { key } = await ctx.params;
-  if (!OAUTH_KEYS.includes(key)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!CONNECT_KEYS.includes(key)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const token = await adminSessionToken();
   if (!token) return NextResponse.redirect(new URL('/admin/login', req.url));
 
-  const name = PLATFORM_NAMES[key];
+  const name = CONNECT_NAMES[key];
   const query = new URL(req.url).searchParams;
   if (query.get('error')) return back(req, key, 'failed', `${name} access was not approved.`);
-  const code = query.get('code') || '';
+  // TikTok's advertiser sign-in sends ?auth_code= instead of ?code= (TikTok Business API SDK, 29 Nov 2026).
+  const code = query.get('code') || query.get('auth_code') || '';
   const state = query.get('state') || '';
   if (!code || !state) return back(req, key, 'failed', `${name} did not send a code back.`);
 

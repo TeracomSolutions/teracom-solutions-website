@@ -7,7 +7,8 @@ import AdminHelpIcon from '@/components/AdminHelpIcon';
 // accurate"). Every step comes from the provider's own page listed under "Checked against", read on 29 November
 // 2026. Where a provider needs a sign-in step the console cannot do yet, the help says so instead of guessing.
 const CHECKED = '29 November 2026';
-const NEEDS_CONNECT = 'The last step needs the website to send you to the platform to sign in and come back with a refresh token (a Connect button, like Zoho Books has). That button is not built for this platform yet, so this card cannot be finished by hand. Ask for the Connect button to be built before starting.';
+const CONNECT = (name) => `Select Connect to ${name} on this card, sign in and approve. You come back here with the card connected; the lasting token is saved for you (leave the token boxes blank). Then press Test.`;
+const REDIRECT = 'Add the Redirect URI shown on this card to the app. It must match exactly.';
 const NOT_BUILT = 'The connector for this supplier is not built yet: saving a key here does nothing. Until it is, import its product list as a spreadsheet on the Marketplace page.';
 
 const HELP = {
@@ -111,12 +112,13 @@ const HELP = {
       'In the Google Cloud console, choose or create a project and enable the Google Ads API.',
       'Open the Google Ads API Overview page for that project. If the access level is Test, expand Upgrade access level and apply for Explorer (Google usually approves it automatically). Test access cannot touch your real account.',
       'Developer tokens are no longer needed: Google retired them on 9 September 2026. Leave that box blank.',
-      'In Google Ads, copy the 10-digit customer ID without the dashes into Customer ID. Fill in Manager account ID only if you sign in through a manager account.',
-      'Create an OAuth client in the same Cloud project and paste its client ID and secret here.',
-      NEEDS_CONNECT,
+      'In the same project, create an OAuth client of type Web application and add the Redirect URI shown on this card as an authorised redirect URI.',
+      'On this card select Edit: the 10-digit customer ID without dashes (Manager account ID only if you sign in through a manager account), the OAuth client ID and secret. Save.',
+      CONNECT('Google Ads') + ' Sign in with a Google login that can use the Google Ads account.',
     ],
     sources: [
       ['Google: Quick start', 'https://developers.google.com/google-ads/api/docs/get-started/make-first-call'],
+      ['Google: OAuth for web server apps', 'https://developers.google.com/identity/protocols/oauth2/web-server'],
       ['Google: Developer token sunset', 'https://developers.google.com/google-ads/api/docs/api-policy/developer-token'],
     ],
   },
@@ -138,10 +140,12 @@ const HELP = {
   ad_ebay: {
     title: 'eBay (listings and Promoted Listings)',
     steps: [
-      'Join the eBay Developers Program and create Production application keys. Copy the App ID (Client ID) and Cert ID (Client Secret) into this card.',
-      'Copy your postage, payment and returns business policy IDs and your inventory location key.',
-      NEEDS_CONNECT + ' eBay\'s own guide gets the refresh token by signing in through the app\'s RuName and exchanging the code.',
+      'Join the eBay Developers Program and create Production application keys. Copy the App ID (Client ID) and Cert ID (Client Secret).',
+      'On the User Tokens page for those keys, add an OAuth-enabled RuName (eBay redirect URL name) and set its auth accepted URL to the address shown on this card. Copy the RuName.',
+      'On this card select Edit: App ID, Cert ID, the RuName, your postage, payment and returns policy IDs and the inventory location key. Save.',
+      CONNECT('eBay') + ' Sign in with the eBay seller account.',
     ],
+    note: 'eBay\'s refresh token lasts about 18 months; then press Connect again.',
     sources: [
       ['eBay: Quick OAuth guide', 'https://developer.ebay.com/support/knowledge-base/5075'],
       ['eBay: Authorization', 'https://developer.ebay.com/develop/guides/sell/authorization'],
@@ -151,12 +155,13 @@ const HELP = {
     title: 'LinkedIn Ads',
     steps: [
       'You need a LinkedIn developer app with access to the advertising scopes r_ads, rw_ads and r_ads_reporting.',
-      'Open the LinkedIn Developer Portal Token Generator, select the app, choose the OAuth flow and those scopes, and approve the request.',
-      'Copy the token and paste it into Access token on this card with the ad account ID (digits). Save, then Test.',
+      'In the app\'s Auth settings, add the Redirect URI shown on this card.',
+      'On this card select Edit: the app\'s Client ID and Client Secret and the ad account ID (digits). Save.',
+      CONNECT('LinkedIn'),
     ],
-    note: 'A token made this way lasts 60 days; then make a new one. LinkedIn-Version is 202611 (each version is supported for at least a year).',
+    note: 'LinkedIn access tokens last 60 days. LinkedIn only gives a refresh token to apps it has enabled for that; without one, press Connect again every 60 days.',
     sources: [
-      ['LinkedIn: Developer Portal tools', 'https://learn.microsoft.com/en-us/linkedin/shared/authentication/developer-portal-tools'],
+      ['LinkedIn: Authorization code flow', 'https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow'],
       ['LinkedIn: Marketing API versioning', 'https://learn.microsoft.com/en-us/linkedin/marketing/versioning'],
     ],
   },
@@ -165,25 +170,47 @@ const HELP = {
     steps: [
       'Sign in with a Pinterest business account, verify its email address, go to My apps and accept the Developer Terms.',
       'Select Connect app, fill in the request form and submit it. Pinterest reviews it and emails you.',
-      'Once approved, My apps shows the App ID and App secret: copy them into this card with the ad account ID and board ID.',
-      NEEDS_CONNECT + ' (Pinterest\'s test tokens expire after 24 hours, so they are no use here.)',
+      'Once approved, in My apps select Manage, and on the Configure tab add the Redirect URI shown on this card under Redirect URIs, then Add.',
+      'On this card select Edit: the App ID and App secret, the ad account ID and board ID. Save.',
+      CONNECT('Pinterest'),
     ],
-    sources: [['Pinterest: Connect app', 'https://developers.pinterest.com/docs/getting-started/connect-app/']],
+    sources: [
+      ['Pinterest: Connect app', 'https://developers.pinterest.com/docs/getting-started/connect-app/'],
+      ['Pinterest: Authentication', 'https://developers.pinterest.com/docs/getting-started/set-up-authentication-and-authorization/'],
+    ],
   },
   ad_tiktok: {
     title: 'TikTok Ads',
-    steps: ['You need a TikTok for Business developer app for the Marketing API.', NEEDS_CONNECT],
-    sources: [['TikTok API for Business', 'https://business-api.tiktok.com/portal/docs']],
+    steps: [
+      'Register as a developer on TikTok API for Business and create an app for the Marketing API, with the Redirect URI shown on this card as its advertiser redirect URL.',
+      'From My Apps > the app\'s Basic Information, copy the App ID and Secret into this card with Edit. Save.',
+      CONNECT('TikTok') + ' Tick the ad account (advertiser) to allow. If the Advertiser ID is blank, the first one allowed is filled in.',
+    ],
+    sources: [
+      ['TikTok API for Business', 'https://business-api.tiktok.com/portal/docs'],
+      ['TikTok Business API SDK: Authentication', 'https://github.com/tiktok/tiktok-business-api-sdk'],
+    ],
   },
   ad_snapchat: {
     title: 'Snapchat Ads',
-    steps: ['You need an OAuth app in Snapchat Business Manager for the Marketing API.', NEEDS_CONNECT],
-    sources: [['Snap Marketing API', 'https://developers.snap.com/api/marketing-api/Ads-API/introduction']],
+    steps: [
+      'In Snapchat Business Manager, create an OAuth app for the Marketing API with the Redirect URI shown on this card.',
+      'On this card select Edit: the OAuth app\'s client ID and secret and the ad account ID. Save.',
+      CONNECT('Snapchat'),
+    ],
+    sources: [['Snap: Marketing API authentication', 'https://developers.snap.com/api/marketing-api/Ads-API/authentication']],
   },
   ad_reddit: {
     title: 'Reddit Ads',
-    steps: ['You need a Reddit Ads API app.', NEEDS_CONNECT],
-    sources: [['Reddit Ads API', 'https://ads-api.reddit.com/docs/']],
+    steps: [
+      'Create a Reddit Ads API app with the Redirect URI shown on this card.',
+      'On this card select Edit: the app\'s client ID and secret and the ad account ID. Save.',
+      CONNECT('Reddit') + ' It asks for permanent access, so it keeps working.',
+    ],
+    sources: [
+      ['Reddit Ads API', 'https://ads-api.reddit.com/docs/'],
+      ['Reddit: OAuth2', 'https://github.com/reddit-archive/reddit/wiki/oauth2'],
+    ],
   },
 };
 
