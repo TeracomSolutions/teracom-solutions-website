@@ -36,8 +36,16 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
     }
   }
 
-  async function handleAction(poId, action) {
+  async function handleAction(po, action) {
     if (busy) return;
+    const poId = po.id;
+
+    if (action === 'send') {
+      const confirmText = po.mode === 'live'
+        ? 'Email this purchase order to the supplier now?'
+        : 'TEST mode: email the purchase order to the test address now?';
+      if (!window.confirm(confirmText)) return;
+    }
 
     setBusy(true);
     setMessage('');
@@ -49,11 +57,11 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
         response = await fetch(`/api/admin/purchase-orders/${poId}/create`, {
           method: 'POST',
         });
+      } else if (action === 'update') {
+        response = await fetch(`/api/admin/purchase-orders/${poId}/update`, {
+          method: 'POST',
+        });
       } else if (action === 'send') {
-        const confirmText = po.mode === 'live'
-          ? 'Email this purchase order to the supplier now?'
-          : 'TEST mode: email the purchase order to the test address now?';
-        if (!window.confirm(confirmText)) return;
         response = await fetch(`/api/admin/purchase-orders/${poId}/send`, {
           method: 'POST',
         });
@@ -155,18 +163,39 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  onClick={() => handleAction(po.id, 'create')}
+                  onClick={() => handleAction(po, 'create')}
                   disabled={busy}
                 >
                   Create in Zoho
                 </button>
               )}
 
+              {buttons.update && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => handleAction(po, 'update')}
+                  disabled={busy}
+                  title="Rewrite the draft in Zoho with the supplier's current settings: delivery address, notes, GST code and our delivery note"
+                >
+                  Update in Zoho
+                </button>
+              )}
+
+              <a
+                className="btn btn-secondary btn-sm"
+                href={`/api/admin/purchase-orders/${po.id}/delivery-note`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Delivery note (PDF)
+              </a>
+
               {buttons.send && (
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  onClick={() => handleAction(po.id, 'send')}
+                  onClick={() => handleAction(po, 'send')}
                   disabled={busy}
                 >
                   Send to supplier
