@@ -87,6 +87,25 @@ const HELP = {
     note: 'Free of charge. If your contact details change, tell them with your GUID so they can warn you about outages.',
     sources: [['ABN Lookup: Web services', 'https://abr.business.gov.au/Tools/WebServices']],
   },
+  amazon_sp: {
+    title: 'Amazon (Selling Partner API)',
+    steps: [
+      'You need an Amazon professional seller account (Seller Central). Individual accounts cannot use the API. For Australia that is sellercentral.amazon.com.au.',
+      'In Seller Central open the menu, select Apps and Services, then Develop Apps, and complete the developer registration form: your contact information, then Data Access, choosing Private Developer: I build application(s) that integrate my own company with Amazon Services APIs. Select the roles (Product Listing covers the catalogue), enter your use case and security controls, tick the agreements and select Register.',
+      'Amazon reviews it and emails the admin address. Answer any questions within five days or the request is closed.',
+      'Once approved, on Develop Apps add a new app client (private app) and open its LWA credentials: copy the client ID and client secret.',
+      'Still on Develop Apps, choose Authorize app for your account. Amazon shows a refresh token: copy it. Only the account\'s Primary User can do this.',
+      'On this card select Edit: the LWA client ID and secret, the refresh token, region fe (Australia) and marketplace A39IBJ37TRP1C6. Save, then Test: it lists the Amazon stores the account sells in.',
+    ],
+    note: 'Why this one: Amazon\'s Product Advertising API has been switched off, and its replacement (the Creators API) is only for Amazon Associates with at least 10 sales in the last 30 days. The Selling Partner API is for sellers and gives each product\'s sales rank, which the sales research uses.',
+    sources: [
+      ['Amazon: Register as a private SP-API developer', 'https://developer-docs.amazon.com/sp-api/docs/register-as-a-private-developer'],
+      ['Amazon: Authorize private applications', 'https://developer-docs.amazon.com/sp-api/docs/self-authorization'],
+      ['Amazon: SP-API endpoints', 'https://developer-docs.amazon.com/sp-api/docs/sp-api-endpoints'],
+      ['Amazon: PA-API 5 deprecation notice', 'https://affiliate-program.amazon.com/creatorsapi/docs/en-us/paapiv5-deprecation'],
+      ['Amazon: Creators API prerequisites', 'https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction'],
+    ],
+  },
   mp_cj: {
     title: 'CJ Dropshipping',
     steps: [
