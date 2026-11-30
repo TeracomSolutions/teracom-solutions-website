@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { poStatusLabel, poStatusTone, poButtons, poRecipientNote, poLineTotalCents, unassignedNote } from '@/lib/poView';
 import { cents } from '@/lib/orderView';
+import PurchaseOrderInZoho from '@/components/PurchaseOrderInZoho';
 
 export default function AdminOrderPurchaseOrders({ orderId, initial }) {
   const router = useRouter();
@@ -157,6 +158,8 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
             )}
 
             <p>Total: {cents(poLineTotalCents(po))}</p>
+
+            {po.zoho_po_id && po.mode !== 'preview' ? <PurchaseOrderInZoho poId={po.id} /> : null}
 
             <div className="admin-actions">
               {buttons.create && (
