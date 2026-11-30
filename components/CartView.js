@@ -26,6 +26,7 @@ import { useCart } from '@/lib/cart-context';
 import CouponField from '@/components/CouponField';
 import CartDelivery from '@/components/CartDelivery';
 import { formatMoney } from '@/lib/products';
+import { availabilityText, availabilityTone } from '@/lib/productDetails';
 import { unitPriceCents } from '@/lib/catalogueMerge';
 import StripeTrustBadge from '@/components/StripeTrustBadge';
 import TeraPose from '@/components/TeraPose';
@@ -166,6 +167,11 @@ export default function CartView({ isMember = false, customer = null, savedPostc
                       </span>
                       <div className="cart-line-info">
                         <h3>{l.product.name}</h3>
+                        {l.product.type === 'hardware' && l.product.stock !== null && l.product.stock !== undefined && Number(l.product.stock) <= 0 ? (
+                          <p className={`cart-line-stock is-${availabilityTone(l.product.stock, l.product.nextDelivery, l.product.usualWait)}`}>
+                            {availabilityText(l.product.stock, l.product.nextDelivery, l.product.usualWait)}
+                          </p>
+                        ) : null}
                         <p className="muted">
                           {l.product.category}
                           {' · '}
