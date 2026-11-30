@@ -26,7 +26,8 @@ import { useCart } from '@/lib/cart-context';
 import CouponField from '@/components/CouponField';
 import CartDelivery from '@/components/CartDelivery';
 import { formatMoney } from '@/lib/products';
-import { availabilityText, availabilityTone } from '@/lib/productDetails';
+import { availabilityText, availabilityTone, canBuy, needsWaitConsent } from '@/lib/productDetails';
+import { readWaitConsent, saveWaitConsent } from '@/lib/waitConsent';
 import { unitPriceCents } from '@/lib/catalogueMerge';
 import StripeTrustBadge from '@/components/StripeTrustBadge';
 import TeraPose from '@/components/TeraPose';
@@ -105,6 +106,17 @@ export default function CartView({ isMember = false, customer = null, savedPostc
   const gstCents = Math.round(totalCents / 11);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Out of stock (30 November 2026): lines with no stock and no supplier date cannot be bought; lines with a supplier
+  // date need the customer to tick that they accept the wait.
+  const blocked = lines.filter((l) => !canBuy(l.product));
+  const waiting = lines.filter((l) => needsWaitConsent(l.product));
+  const [accepted, setAccepted] = useState(() => (typeof window === 'undefined' ? [] : readWaitConsent()));
+  const allAccepted = waiting.every((l) => accepted.includes(l.productId));
+  function toggleAccepted(productId, on) {
+    const next = on ? [...new Set([...accepted, productId])] : accepted.filter((id) => id !== productId);
+    setAccepted(next);
+    saveWaitConsent(next);
+  }
 
   async function handleCheckout() {
     setError('');
@@ -170,7 +182,14 @@ export default function CartView({ isMember = false, customer = null, savedPostc
                         {l.product.type === 'hardware' && l.product.stock !== null && l.product.stock !== undefined && Number(l.product.stock) <= 0 ? (
                           <p className={`cart-line-stock is-${availabilityTone(l.product.stock, l.product.nextDelivery, l.product.usualWait)}`}>
                             {availabilityText(l.product.stock, l.product.nextDelivery, l.product.usualWait)}
+                            {!canBuy(l.product) ? ': it cannot be ordered, please remove it.' : ''}
                           </p>
+                        ) : null}
+                        {needsWaitConsent(l.product) ? (
+                          <label className="cart-wait-consent">
+                            <input type="checkbox" checked={accepted.includes(l.productId)} onChange={(e) => toggleAccepted(l.productId, e.target.checked)} />
+                            <span>I understand this item is out of stock and is due {availabilityText(l.product.stock, l.product.nextDelivery).replace('Out of stock: due ', '')}; it ships when the stock arrives.</span>
+                          </label>
                         ) : null}
                         <p className="muted">
                           {l.product.category}
@@ -252,9 +271,14 @@ export default function CartView({ isMember = false, customer = null, savedPostc
               ) : null}
 
               {error && <p className="form-error" role="alert">{error}</p>}
+              {blocked.length ? (
+                <p className="form-error" role="alert">Remove the out-of-stock {blocked.length === 1 ? 'item' : 'items'} with no delivery date to check out.</p>
+              ) : !allAccepted ? (
+                <p className="form-note">Tick the box under each out-of-stock item to accept the wait before checking out.</p>
+              ) : null}
 
               {isMember ? (
-                <button type="button" className="btn btn-primary cart-checkout" onClick={handleCheckout} disabled={loading || (needsShipping && freight.cents == null)}>
+                <button type="button" className="btn btn-primary cart-checkout" onClick={handleCheckout} disabled={loading || (needsShipping && freight.cents == null) || blocked.length > 0 || !allAccepted}>
                   <Lock size={17} strokeWidth={2} aria-hidden="true" />
                   {loading ? 'Opening secure checkout…' : 'Secure checkout'}
                 </button>

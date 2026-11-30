@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { canBuy, needsWaitConsent } from '@/lib/productDetails';
 import { cardOptionsFor } from '@/lib/orderRisk';
 import { z } from 'zod';
 import { stripe } from '@/lib/stripe';
@@ -38,6 +39,8 @@ const CartCheckoutRequest = z.object({
   // The postcode the cart priced delivery for. Needed when the cart has a
   // physical item; the price itself is worked out again here.
   postcode: z.string().trim().regex(POSTCODE_PATTERN).optional(),
+  // Out-of-stock items the customer ticked to accept the wait for (30 November 2026).
+  acceptedOutOfStock: z.array(z.string().max(100)).max(20).optional(),
 });
 
 export async function POST(req) {
@@ -88,6 +91,29 @@ export async function POST(req) {
   if (missing) {
     return NextResponse.json({ error: `Product not found: ${missing.item.productId}` }, { status: 404 });
   }
+
+  // Out of stock (Robert, 30 November 2026): no stock and no supplier date cannot be bought; no stock with a date
+  // only once the customer has ticked that they accept the wait. Checked here as well as in the cart.
+  const blockedLine = lines.find(({ product }) => !canBuy(product));
+  if (blockedLine) {
+    return NextResponse.json(
+      { error: `${blockedLine.product.name} is out of stock with no delivery date from the supplier, so it cannot be ordered. Remove it from your cart.` },
+      { status: 400 }
+    );
+  }
+  const accepted = new Set(parsed.data.acceptedOutOfStock || []);
+  const unaccepted = lines.find(({ item, product }) => needsWaitConsent(product) && !accepted.has(item.productId));
+  if (unaccepted) {
+    return NextResponse.json(
+      { error: `${unaccepted.product.name} is out of stock. Go back to your cart and tick the box to accept the wait before checking out.` },
+      { status: 400 }
+    );
+  }
+  const outOfStockNote = lines
+    .filter(({ product }) => needsWaitConsent(product))
+    .map(({ product }) => `${product.sku} due ${String(product.nextDelivery).slice(0, 10)}`)
+    .join('; ')
+    .slice(0, 480);
 
   // A Checkout Session's mode is either 'payment' or 'subscription', not a
   // mix, and subscriptions already have their own direct Subscribe flow
@@ -270,6 +296,8 @@ export async function POST(req) {
             }
           : {}),
         ...(customer?.id ? { teracomCustomerId: String(customer.id) } : {}),
+        // Out-of-stock items the customer accepted the wait for, for the order email.
+        ...(outOfStockNote ? { outOfStockAccepted: outOfStockNote } : {}),
         ...(hasPhysicalItem ? { freightPostcode: parsed.data.postcode } : {}),
       },
       ...(hasPhysicalItem

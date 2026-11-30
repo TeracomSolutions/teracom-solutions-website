@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useCart } from '@/lib/cart-context';
 import { AUD, track, toGaItem } from '@/lib/gtag';
 
-export default function AddToCartButton({ productId, label = 'Add to Cart' }) {
+export default function AddToCartButton({ productId, label = 'Add to Cart', available = true }) {
   const { items, addItem, updateQuantity, findProduct } = useCart();
   const [justAdded, setJustAdded] = useState(false);
   const inCart = items.find((i) => i.productId === productId);
@@ -46,6 +46,15 @@ export default function AddToCartButton({ productId, label = 'Add to Cart' }) {
           +
         </button>
       </div>
+    );
+  }
+
+  // No stock and no supplier date: it cannot be bought (Robert, 30 November 2026).
+  if (!available) {
+    return (
+      <button type="button" className="btn btn-secondary" disabled aria-disabled="true">
+        Out of stock
+      </button>
     );
   }
 

@@ -23,6 +23,7 @@ import { forTiles, unitPriceCents } from '@/lib/catalogueMerge';
 import {
   availabilityText,
   availabilityTone,
+  canBuy,
   gtinOf,
   productsForSkus,
   sizeText,
@@ -234,7 +235,7 @@ export default async function ProductPageView(props, token) {
                 {isSubscription ? (
                   <CheckoutButton productId={product.id} label="Subscribe" />
                 ) : (
-                  <AddToCartButton productId={product.id} label="Add to Cart" />
+                  <AddToCartButton productId={product.id} label="Add to Cart" available={canBuy(product)} />
                 )}
                 <Link href="/contact" className="btn btn-secondary">
                   Ask about this product

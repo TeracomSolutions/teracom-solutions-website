@@ -4746,3 +4746,7 @@ tr.is-selected td { background: rgba(255,255,255,.04); }
 .cart-line-stock { margin: 2px 0; font-size: 13px; font-weight: 700; }
 .cart-line-stock.is-dated { color: #ffcc66; }
 .cart-line-stock.is-none { color: #ff8a8a; }
+
+/* Cart: accept the wait for an out-of-stock item (30 November 2026) */
+.cart-wait-consent { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 2px; font-size: 13px; }
+.cart-wait-consent input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 3px 0 0; }
