@@ -7,7 +7,7 @@ import AddToCartButton from '@/components/AddToCartButton';
 import CheckoutButton from '@/components/CheckoutButton';
 import { formatMoney, productPath } from '@/lib/products';
 import { unitPriceCents } from '@/lib/catalogueMerge';
-import { availabilityText, availabilityTone } from '@/lib/productDetails';
+import { availabilityText, availabilityTone, canBuy } from '@/lib/productDetails';
 import { genericImageFor } from '@/lib/genericProductImage';
 
 // One small tile, like the Brands page (Robert, 2026-10-03): a photo, the
@@ -119,7 +119,7 @@ export default function ProductTile({ p, isSignedIn = false, customer = null }) 
             {isSubscription ? (
               <CheckoutButton productId={p.id} label="Subscribe" />
             ) : (
-              <AddToCartButton productId={p.id} label="Add to Cart" />
+              <AddToCartButton productId={p.id} label="Add to Cart" available={canBuy(p)} />
             )}
           </>
         )}

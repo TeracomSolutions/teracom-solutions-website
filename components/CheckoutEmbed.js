@@ -9,6 +9,7 @@ import { useCart } from '@/lib/cart-context';
 import { getStripe } from '@/lib/stripeClient';
 import { AUD, track, toGaItem } from '@/lib/gtag';
 import { readPostcode } from '@/lib/cartPostcode';
+import { readWaitConsent } from '@/lib/waitConsent';
 
 // Payment happens on this page rather than on Stripe's.
 //
@@ -33,6 +34,8 @@ export default function CheckoutEmbed() {
         ...(coupon?.code ? { couponCode: coupon.code } : {}),
         // The postcode the cart priced delivery for; the route prices it again.
         ...(readPostcode() ? { postcode: readPostcode() } : {}),
+        // The out-of-stock items the customer ticked to accept the wait for in the cart.
+        acceptedOutOfStock: readWaitConsent(),
       }),
     });
     const data = await res.json().catch(() => ({}));
