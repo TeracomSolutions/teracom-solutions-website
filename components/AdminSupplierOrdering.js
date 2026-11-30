@@ -15,6 +15,8 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [ownPaperwork, setOwnPaperwork] = useState(initial?.own_paperwork || false);
   const [paperworkWording, setPaperworkWording] = useState(initial?.paperwork_wording || '');
   const [autoSendPos, setAutoSendPos] = useState(initial?.auto_send_pos || false);
+  const [contactId, setContactId] = useState(initial?.po_contact_person_id || '');
+  const [contacts, setContacts] = useState(null);
   const [freight, setFreight] = useState(initial?.po_freight_cents ? (initial.po_freight_cents / 100).toFixed(2) : '');
 
   const [busy, setBusy] = useState(false);
@@ -22,6 +24,17 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [found, setFound] = useState(null);
   const [finding, setFinding] = useState(false);
   const [findError, setFindError] = useState('');
+
+  // The people on this supplier's Zoho account, to choose who purchase orders go to.
+  useEffect(() => {
+    if (!initial?.zoho_vendor_id) return undefined;
+    let alive = true;
+    fetch(`/api/admin/suppliers/${supplierId}/ordering/zoho-contacts`)
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => { if (alive) setContacts(ok ? data : { contacts: [], error: data.error || data.detail || 'Could not read the people from Zoho.' }); })
+      .catch(() => { if (alive) setContacts({ contacts: [], error: 'Could not read the people from Zoho.' }); });
+    return () => { alive = false; };
+  }, [supplierId, initial?.zoho_vendor_id]);
 
   // Find in Zoho: search the vendors in Zoho Books and pick one, so nobody has to copy an ID out of Zoho.
   async function findInZoho() {
@@ -77,6 +90,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
           own_paperwork: ownPaperwork,
           paperwork_wording: paperworkWording,
           po_freight_cents: freightCents,
+          po_contact_person_id: contactId,
           auto_send_pos: initial?.auto_send_unlocked ? autoSendPos : undefined
         })
       });
@@ -93,6 +107,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
         setOwnPaperwork(data.own_paperwork);
         setPaperworkWording(data.paperwork_wording);
         setAutoSendPos(data.auto_send_pos);
+        setContactId(data.po_contact_person_id || '');
         setFreight(data.po_freight_cents ? (data.po_freight_cents / 100).toFixed(2) : '');
 
         setMessage('Saved');
@@ -211,6 +226,25 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             onChange={(e) => setOwnPaperwork(e.target.checked)}
           />
           <label htmlFor="ownPaperwork" className="form-check-label">Ship with our paperwork: no distributor paperwork in the parcel</label>
+        </div>
+
+        <div className="mb-3">
+          <label htmlFor="poContact" className="form-label">Send purchase orders to</label>
+          {!initial?.zoho_vendor_id ? (
+            <div className="admin-muted">Link the supplier to its Zoho vendor first (Find in Zoho), then the people on its Zoho account appear here.</div>
+          ) : contacts === null ? (
+            <div className="admin-muted">Reading the people on this supplier&apos;s Zoho account...</div>
+          ) : contacts.error ? (
+            <div className="form-error">{contacts.error}</div>
+          ) : (
+            <select id="poContact" className="form-control" value={contactId} onChange={(e) => setContactId(e.target.value)}>
+              <option value="">The purchase order email above</option>
+              {(contacts.contacts || []).map((p) => (
+                <option key={p.id} value={p.id} disabled={!p.email}>{p.name}{p.email ? ` (${p.email})` : ' (no email in Zoho)'}{p.primary ? ', primary' : ''}</option>
+              ))}
+            </select>
+          )}
+          <div className="admin-muted">The person on the supplier&apos;s Zoho account each purchase order is for. It is emailed to them, and their address becomes the purchase order email. Press Save after choosing.</div>
         </div>
 
         <div className="mb-3">
