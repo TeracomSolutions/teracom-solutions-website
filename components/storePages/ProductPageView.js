@@ -22,6 +22,7 @@ import { findProductAsync, getAllProducts, getCustomerPricing } from '@/lib/cata
 import { forTiles, unitPriceCents } from '@/lib/catalogueMerge';
 import {
   availabilityText,
+  availabilityTone,
   gtinOf,
   productsForSkus,
   sizeText,
@@ -85,9 +86,11 @@ const PHOTO = { maxWidth: '100%', maxHeight: 360, objectFit: 'contain' };
 // Supplier descriptions run to pages: three lines up top, the rest below.
 const CLAMP = { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
 
-// Out-of-stock products stay orderable and say when stock is expected.
+// Out-of-stock products stay orderable and say so plainly, with the supplier's date or the usual wait (30 Nov 2026).
 const IN_STOCK = { margin: '8px 0', fontWeight: 700, color: '#7ee2a8' };
 const ON_ORDER = { margin: '8px 0', fontWeight: 700, color: '#ffcc66' };
+const NO_STOCK = { margin: '8px 0', fontWeight: 700, color: '#ff8a8a' };
+const TONE = { in: IN_STOCK, dated: ON_ORDER, none: NO_STOCK };
 
 // The supplier's description: spec tables, brochure images and long links
 // stay inside their column.
@@ -216,8 +219,8 @@ export default async function ProductPageView(props, token) {
               <p className="price-ex-gst">{formatMoney(exGstCents(price))} ex GST</p>
 
               {product.type === 'hardware' && product.stock !== null && product.stock !== undefined ? (
-                <p style={Number(product.stock) > 0 ? IN_STOCK : ON_ORDER}>
-                  {availabilityText(product.stock, product.nextDelivery)}
+                <p style={TONE[availabilityTone(product.stock, product.nextDelivery, product.usualWait)]}>
+                  {availabilityText(product.stock, product.nextDelivery, product.usualWait)}
                 </p>
               ) : null}
 

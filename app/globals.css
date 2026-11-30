@@ -4741,3 +4741,8 @@ tr.is-selected td { background: rgba(255,255,255,.04); }
 .po-zoho-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 12px 0; }
 .po-zoho-facts p { margin: 4px 0 0; }
 .po-zoho-notes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin: 4px 0 0; }
+
+/* Cart: out-of-stock lines say so (30 November 2026) */
+.cart-line-stock { margin: 2px 0; font-size: 13px; font-weight: 700; }
+.cart-line-stock.is-dated { color: #ffcc66; }
+.cart-line-stock.is-none { color: #ff8a8a; }

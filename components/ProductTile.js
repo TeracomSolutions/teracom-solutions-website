@@ -7,7 +7,7 @@ import AddToCartButton from '@/components/AddToCartButton';
 import CheckoutButton from '@/components/CheckoutButton';
 import { formatMoney, productPath } from '@/lib/products';
 import { unitPriceCents } from '@/lib/catalogueMerge';
-import { availabilityText } from '@/lib/productDetails';
+import { availabilityText, availabilityTone } from '@/lib/productDetails';
 import { genericImageFor } from '@/lib/genericProductImage';
 
 // One small tile, like the Brands page (Robert, 2026-10-03): a photo, the
@@ -52,9 +52,11 @@ const NAME = {
 };
 const PRICE = { margin: 0, fontSize: '17px', fontWeight: 800 };
 const NOTE = { color: 'var(--muted)', fontSize: '12px', fontWeight: 400 };
-// Out-of-stock products stay orderable and say when stock is expected.
+// Out-of-stock products stay orderable and say so plainly, with the supplier's date or the usual wait (30 Nov 2026).
 const IN_STOCK = { margin: '0 0 10px', fontSize: '12px', fontWeight: 700, color: '#7ee2a8' };
 const ON_ORDER = { margin: '0 0 10px', fontSize: '12px', fontWeight: 700, color: '#ffcc66' };
+const NO_STOCK = { margin: '0 0 10px', fontSize: '12px', fontWeight: 700, color: '#ff8a8a' };
+const TONE = { in: IN_STOCK, dated: ON_ORDER, none: NO_STOCK };
 
 const PROMO_BADGE = { position: 'absolute', top: '10px', left: '10px', zIndex: 1, padding: '3px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, letterSpacing: '.04em', textTransform: 'uppercase', color: '#fff' };
 const PROMO_COLOURS = { special: '#ff1717', clearance: '#d97706' };
@@ -112,7 +114,7 @@ export default function ProductTile({ p, isSignedIn = false, customer = null }) 
               )}
             </p>
             {p.type === 'hardware' && p.stock !== null && p.stock !== undefined ? (
-              <p style={Number(p.stock) > 0 ? IN_STOCK : ON_ORDER}>{availabilityText(p.stock, p.nextDelivery)}</p>
+              <p style={TONE[availabilityTone(p.stock, p.nextDelivery, p.usualWait)]}>{availabilityText(p.stock, p.nextDelivery, p.usualWait)}</p>
             ) : null}
             {isSubscription ? (
               <CheckoutButton productId={p.id} label="Subscribe" />
