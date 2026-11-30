@@ -4728,3 +4728,9 @@ tr.is-selected td { background: rgba(255,255,255,.04); }
 .form-check > input.form-check-input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 3px 0 0; }
 .form-check > .admin-muted { flex-basis: 100%; }
 .form-check { flex-wrap: wrap; }
+
+/* Connection cards: one column that cannot grow past the card, so a long redirect address wraps instead of pushing
+   every line of the card over the next card (30 November 2026). */
+.connection-card { grid-template-columns:minmax(0, 1fr); }
+.connection-card p, .connection-card code { overflow-wrap:anywhere; }
+.connection-card code { word-break:break-all; }
