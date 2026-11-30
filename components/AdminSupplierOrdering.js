@@ -15,6 +15,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [ownPaperwork, setOwnPaperwork] = useState(initial?.own_paperwork || false);
   const [paperworkWording, setPaperworkWording] = useState(initial?.paperwork_wording || '');
   const [autoSendPos, setAutoSendPos] = useState(initial?.auto_send_pos || false);
+  const [freight, setFreight] = useState(initial?.po_freight_cents ? (initial.po_freight_cents / 100).toFixed(2) : '');
 
   const [busy, setBusy] = useState(false);
   const [findText, setFindText] = useState(initial?.name || '');
@@ -52,6 +53,13 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   // Handle form submission
   async function handleSubmit(e) {
     e.preventDefault();
+    const freightText = String(freight || '').replace(/[$,\s]/g, '');
+    const freightCents = freightText === '' ? 0 : Math.round(Number(freightText) * 100);
+    if (!Number.isFinite(freightCents) || freightCents < 0 || freightCents > 100000) {
+      setError('Freight must be an amount from $0 to $1,000.');
+      return;
+    }
+
     setBusy(true);
     setError('');
     setMessage('');
@@ -68,6 +76,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
           drop_ship: dropShip,
           own_paperwork: ownPaperwork,
           paperwork_wording: paperworkWording,
+          po_freight_cents: freightCents,
           auto_send_pos: initial?.auto_send_unlocked ? autoSendPos : undefined
         })
       });
@@ -84,6 +93,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
         setOwnPaperwork(data.own_paperwork);
         setPaperworkWording(data.paperwork_wording);
         setAutoSendPos(data.auto_send_pos);
+        setFreight(data.po_freight_cents ? (data.po_freight_cents / 100).toFixed(2) : '');
 
         setMessage('Saved');
       } else {
@@ -201,6 +211,20 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             onChange={(e) => setOwnPaperwork(e.target.checked)}
           />
           <label htmlFor="ownPaperwork" className="form-check-label">Ship with our paperwork: no distributor paperwork in the parcel</label>
+        </div>
+
+        <div className="mb-3">
+          <label htmlFor="poFreight" className="form-label">Freight on each purchase order ($, ex GST)</label>
+          <input
+            type="text"
+            inputMode="decimal"
+            id="poFreight"
+            className="form-control"
+            placeholder="for example 25.00; blank for none"
+            value={freight}
+            onChange={(e) => setFreight(e.target.value)}
+          />
+          <div className="admin-muted">Added to every purchase order to this supplier as a Freight line, booked to the freight account chosen on System &gt; Connections, Zoho order flow. It is an estimate: the supplier tells us if it is different.</div>
         </div>
 
         <div className="mb-3">

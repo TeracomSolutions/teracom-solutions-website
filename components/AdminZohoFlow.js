@@ -36,6 +36,7 @@ export default function AdminZohoFlow({ initial }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [taxes, setTaxes] = useState(null);
+  const [accounts, setAccounts] = useState(null);
 
   // GST codes from Zoho Books, for purchase order lines (Zoho refuses a purchase order line without one).
   useEffect(() => {
@@ -44,6 +45,10 @@ export default function AdminZohoFlow({ initial }) {
       .then((res) => res.json())
       .then((data) => { if (alive) setTaxes(data); })
       .catch(() => { if (alive) setTaxes({ taxes: [], error: 'Could not read the taxes from Zoho Books.' }); });
+    fetch('/api/admin/connections/zoho-flow/accounts')
+      .then((res) => res.json())
+      .then((data) => { if (alive) setAccounts(data); })
+      .catch(() => { if (alive) setAccounts({ accounts: [], error: 'Could not read the accounts from Zoho Books.' }); });
     return () => { alive = false; };
   }, []);
 
@@ -148,6 +153,34 @@ export default function AdminZohoFlow({ initial }) {
             ))}
           </select>
           {!state.po_tax ? <span className="form-error"> Not chosen: purchase orders cannot be created in Zoho until it is.</span> : null}
+        </p>
+      )}
+
+      <h3>Freight account for purchase orders</h3>
+      <p className="admin-muted" style={{ marginTop: 0 }}>
+        The cost account the Freight line on purchase orders is booked to, for suppliers with freight set on their Ordering details.
+      </p>
+      {accounts === null ? (
+        <p className="admin-muted">Reading the accounts from Zoho Books...</p>
+      ) : accounts.error ? (
+        <p className="form-error">{accounts.error}</p>
+      ) : (
+        <p style={{ margin: '10px 0' }}>
+          <select
+            value={state.po_freight_account?.id || ''}
+            disabled={busy}
+            onChange={(event) => {
+              const chosen = (accounts.accounts || []).find((a) => a.id === event.target.value);
+              if (chosen) change({ po_freight_account_id: chosen.id }, 'Freight on purchase orders is booked to ' + chosen.name + '.');
+            }}
+            aria-label="Freight account for purchase orders"
+          >
+            <option value="" disabled>Choose an account</option>
+            {(accounts.accounts || []).map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+          </select>
+          {!state.po_freight_account ? <span className="admin-muted"> Not chosen: needed before a supplier with freight can have a purchase order created.</span> : null}
         </p>
       )}
 
