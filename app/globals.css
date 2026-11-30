@@ -4734,3 +4734,10 @@ tr.is-selected td { background: rgba(255,255,255,.04); }
 .connection-card { grid-template-columns:minmax(0, 1fr); }
 .connection-card p, .connection-card code { overflow-wrap:anywhere; }
 .connection-card code { word-break:break-all; }
+
+/* Order page: the purchase order as Zoho holds it (30 November 2026) */
+.po-zoho { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.02); }
+.po-zoho h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; }
+.po-zoho-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 12px 0; }
+.po-zoho-facts p { margin: 4px 0 0; }
+.po-zoho-notes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin: 4px 0 0; }
