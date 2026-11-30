@@ -4722,3 +4722,9 @@ button.admin-stat .admin-stat-value { color: var(--text, #fff); }
 .research-product h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
 .research-facts { margin: 8px 0; padding-left: 18px; }
 tr.is-selected td { background: rgba(255,255,255,.04); }
+
+/* Tick boxes beside their labels (supplier Ordering details, 30 November 2026) */
+.form-check { display: flex; align-items: flex-start; gap: 8px; }
+.form-check > input.form-check-input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 3px 0 0; }
+.form-check > .admin-muted { flex-basis: 100%; }
+.form-check { flex-wrap: wrap; }
