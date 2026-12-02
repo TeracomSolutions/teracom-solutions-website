@@ -4717,6 +4717,10 @@ button.admin-stat .admin-stat-value { color: var(--text, #fff); }
 .research-form { display: grid; gap: 10px; max-width: 640px; }
 .research-form input[type="text"] { width: 100%; }
 .research-actions { display: flex; gap: 6px; }
+.research-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.research-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 8px 12px 12px; margin: 0; }
+.research-places legend { padding: 0 6px; font-weight: 600; }
+.research-places .admin-muted { grid-column: 1 / -1; margin: 4px 0 0; }
 .research-notes { margin: 8px 0; padding-left: 18px; color: var(--muted); }
 .research-product { border-top: 1px solid rgba(255,255,255,.08); padding: 16px 0; }
 .research-product h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
