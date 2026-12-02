@@ -85,7 +85,7 @@ function Product({ product, sources, onDraft, drafts }) {
           {cited.map((s, i) => (
             <span key={s.n}>
               {i ? ', ' : ''}
-              <a href={s.url} target="_blank" rel="noreferrer">{s.title || s.url}</a>
+              <a href={s.url} target="_blank" rel="noreferrer">{s.title || s.url}</a>{s.place ? <span className="admin-muted"> ({s.place})</span> : null}
             </span>
           ))}
         </p>
@@ -127,11 +127,16 @@ function Product({ product, sources, onDraft, drafts }) {
   );
 }
 
+// Topics to click (Robert, 2 December 2026: put some examples in there).
+const EXAMPLES = ['home security cameras', 'phone accessories', 'car gadgets', 'smart home', 'pet products', 'camping gear',
+  'kitchen gadgets', 'fitness gear', 'gaming accessories', 'baby products', 'outdoor lighting', 'tools'];
+
 export default function AdminSalesResearch() {
   const [data, setData] = useState(null);
   const [openId, setOpenId] = useState('');
   const [topic, setTopic] = useState('');
   const [allowPaid, setAllowPaid] = useState(false);
+  const [places, setPlaces] = useState(null); // null: every place
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [drafts, setDrafts] = useState({});
@@ -165,7 +170,7 @@ export default function AdminSalesResearch() {
       const res = await fetch('/api/admin/sales/research', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, allow_paid: allowPaid }),
+        body: JSON.stringify({ topic, allow_paid: allowPaid, places: places || [] }),
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(out.error || out.detail || 'The research did not start.');
@@ -214,18 +219,51 @@ export default function AdminSalesResearch() {
 
   const runs = data?.runs || [];
   const open = runs.find((r) => r.id === openId);
+  const options = data?.places || [];
+  const ticked = (key) => places === null || places.includes(key);
+  function toggle(key) {
+    const now = places === null ? options.map((o) => o.key) : places;
+    const next = now.includes(key) ? now.filter((k) => k !== key) : [...now, key];
+    setPlaces(next.length === options.length ? null : next);
+  }
+  const placeNames = (run) => {
+    const keys = run.places || [];
+    if (!keys.length || keys.length === options.length) return 'Everywhere';
+    return keys.map((k) => options.find((o) => o.key === k)?.label || k).join(', ');
+  };
 
   return (
     <>
       <section className="admin-card">
         <h2>Start research</h2>
-        <p className="lead">Finds products selling well overseas (Amazon and eBay best sellers, trend lists), checks whether they are already sold in Australia, and finds drop-ship suppliers for them. It takes a few minutes and runs on our own AI model, so it costs nothing.</p>
+        <p className="lead">Finds products selling well overseas in the places you tick, checks whether they are already sold in Australia, and finds drop-ship suppliers for them. Type just the kind of product: it searches each place for its best sellers itself. It takes about 5 to 8 minutes on our own AI model, which costs nothing.</p>
         <Ready ready={data?.ready} />
         <form className="research-form" onSubmit={start}>
           <label>
-            Topic <span className="admin-muted">(for example home security, phone accessories, pet products; blank for anything)</span>
-            <input type="text" value={topic} maxLength={80} onChange={(e) => setTopic(e.target.value)} disabled={busy || running} />
+            Topic <span className="admin-muted">(the kind of product, for example home security cameras; leave it blank for anything)</span>
+            <input type="text" value={topic} maxLength={80} onChange={(e) => setTopic(e.target.value)} disabled={busy || running}
+              placeholder="home security cameras" />
           </label>
+          <div className="research-examples" aria-label="Example topics">
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" className="btn btn-secondary btn-sm" onClick={() => setTopic(ex)} disabled={busy || running}>{ex}</button>
+            ))}
+          </div>
+          {options.length ? (
+            <fieldset className="research-places" disabled={busy || running}>
+              <legend>
+                Where to look{' '}
+                <button type="button" className="admin-link-button" onClick={() => setPlaces(null)}>Tick all</button>{' '}
+                <button type="button" className="admin-link-button" onClick={() => setPlaces([])}>Clear</button>
+              </legend>
+              {options.map((o) => (
+                <label key={o.key} className="admin-check">
+                  <input type="checkbox" checked={ticked(o.key)} onChange={() => toggle(o.key)} /> {o.label}
+                </label>
+              ))}
+              {places !== null && !places.length ? <p className="admin-muted">Nothing ticked: it looks everywhere.</p> : null}
+            </fieldset>
+          ) : null}
           <label className="admin-check">
             <input type="checkbox" checked={allowPaid} onChange={(e) => setAllowPaid(e.target.checked)} disabled={busy || running} />
             Use paid AI if our own model is not answering <span className="admin-muted">(costs a few cents a run)</span>
@@ -247,7 +285,7 @@ export default function AdminSalesResearch() {
                 {runs.map((r) => (
                   <tr key={r.id} className={r.id === openId ? 'is-selected' : undefined}>
                     <td>{when(r.created_at)}</td>
-                    <td>{r.topic || 'Anything'}</td>
+                    <td>{r.topic || 'Anything'}<br /><span className="admin-muted">{placeNames(r)}</span></td>
                     <td><span className={'admin-status ' + (RUN_STATUS[r.status] || 'is-unknown')}>{r.busy ? r.step : r.status === 'done' ? 'Finished' : r.status === 'failed' ? 'Stopped' : 'Not finished'}</span></td>
                     <td>{r.detail}</td>
                     <td className="research-actions">
@@ -265,6 +303,7 @@ export default function AdminSalesResearch() {
       {open ? (
         <section className="admin-card">
           <h2>{open.topic || 'Anything'} <span className="admin-muted">{when(open.created_at)}</span></h2>
+          <p className="admin-muted">Looked in: {placeNames(open)}{open.typed && open.typed.toLowerCase() !== (open.topic || '').toLowerCase() ? ` (you typed "${open.typed}")` : ''}</p>
           <p className="admin-muted">
             {open.busy ? open.step + '. ' : ''}{open.model ? `Read by ${open.model}. ` : ''}{(open.sources || []).length} web results read.
           </p>
