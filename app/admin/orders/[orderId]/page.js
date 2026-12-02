@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import AdminOrderBanner from '@/components/AdminOrderBanner';
 import AdminOrderDetail from '@/components/AdminOrderDetail';
 import AdminOrderPurchaseOrders from '@/components/AdminOrderPurchaseOrders';
+import AdminOrderRefunds from '@/components/AdminOrderRefunds';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminShell from '@/components/AdminShell';
 import AdminSalesTabs from '@/components/AdminSalesTabs';
@@ -12,6 +13,7 @@ import AdminSalesTabs from '@/components/AdminSalesTabs';
 import { fetchOrder, fetchOrderBanner } from '@/lib/api/adminOrders';
 import { isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchPurchaseOrders } from '@/lib/api/adminPurchaseOrders';
+import { fetchRefunds } from '@/lib/api/adminRefunds';
 
 export const metadata = {
   title: retitle('Order|Teracom Solutions', BRAND),
@@ -44,6 +46,13 @@ export default async function AdminOrderPage({ params }) {
     purchaseOrders = { purchase_orders: [] };
   }
 
+  let refunds = null;
+  try {
+    refunds = await fetchRefunds(token, orderId);
+  } catch (err) {
+    refunds = null;
+  }
+
   return (
     <AdminShell>
       <p className="admin-muted">
@@ -60,6 +69,12 @@ export default async function AdminOrderPage({ params }) {
             <li>Under <strong>Order Steps</strong>, for each step in turn press <strong>Prepare</strong>, read <strong>What will be sent</strong>, then <strong>Approve and send to Zoho</strong>. The steps make the customer, the items (sell price and cost), the invoice, mark it sent and record the payment.</li>
             <li>Under <strong>Supplier purchase orders</strong> press <strong>Plan purchase orders</strong>, then <strong>Create in Zoho</strong>: it is made as a draft and stops there. Check the margin, then press <strong>Send to supplier</strong>.</li>
           </ol>
+          <h4>Refunds</h4>
+          <ol>
+            <li>Under <strong>Refunds</strong> press <strong>Refund</strong>. Every item and the freight are filled in; lower the numbers for a part refund. Say why, then press <strong>Create refund and credit note</strong>: the credit note is made in Zoho against the invoice. No money moves yet.</li>
+            <li>Press <strong>Approve refund in Stripe</strong> to send the money back to the customer&apos;s card. The refund is then recorded against the credit note in Zoho and the Sales address is emailed.</li>
+            <li>Changed your mind before approving? <strong>Cancel refund</strong> voids the credit note.</li>
+          </ol>
           <p>The supplier comes from the price list. It is linked to its Zoho vendor by name when exactly one vendor matches; otherwise use <strong>Find in Zoho</strong> on the supplier&apos;s Ordering details.</p>
         </AdminHelpIcon>
       </h1>
@@ -73,6 +88,7 @@ export default async function AdminOrderPage({ params }) {
       <div id="purchase-orders">
         <AdminOrderPurchaseOrders orderId={orderId} initial={purchaseOrders} />
       </div>
+      <AdminOrderRefunds orderId={orderId} initial={refunds} />
     </AdminShell>
   );
 }
