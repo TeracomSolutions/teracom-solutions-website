@@ -252,7 +252,7 @@ export async function POST(req) {
       // resulting amount. The two settings are mutually exclusive in any
       // case.
       ...(stripeCouponId ? { discounts: [{ coupon: stripeCouponId }] } : {}),
-      // Card fraud (Robert, 2026-11-03): from $500 the buyer approves the payment with
+      // Card fraud (Robert, 2026-11-03; every payment from 2026-12-02): the buyer approves the payment with
       // their own bank (3D Secure). A stolen card then fails here, and if a fraud
       // chargeback still comes, the bank carries it rather than us.
       ...cardOptionsFor(
