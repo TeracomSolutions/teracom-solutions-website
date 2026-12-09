@@ -5,10 +5,44 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import AdminLeadReply from '@/components/AdminLeadReply';
 import { formatDateTime, inquiryLabel } from '@/lib/adminFormat';
+import { leadOriginal } from '@/lib/leadOriginal';
+
+// What the person sent, in full, with sender, date and subject: first in the opened
+// enquiry, above Tera's draft, so it is read before the draft goes (Robert, 9 December 2026).
+function LeadOriginal({ lead }) {
+  const original = leadOriginal(lead);
+  return (
+    <section className="lead-original" aria-label={`Message from ${original.from}`}>
+      <h3 className="lead-original-title">What they sent</h3>
+      <dl className="lead-facts">
+        <div>
+          <dt>From</dt>
+          <dd>
+            {original.from}
+            {original.email ? <> &lt;<a href={`mailto:${original.email}`} className="admin-link">{original.email}</a>&gt;</> : null}
+          </dd>
+        </div>
+        <div><dt>Received</dt><dd>{formatDateTime(original.receivedAt)}</dd></div>
+        <div><dt>Subject</dt><dd>{original.subject}</dd></div>
+        <div><dt>Came in by</dt><dd>{original.source}</dd></div>
+      </dl>
+      {original.available ? (
+        <p className="lead-original-text">{original.body}</p>
+      ) : (
+        <>
+          <p className="admin-muted" role="note">{original.missing}</p>
+          {original.staffNote ? (
+            <p className="lead-original-text lead-original-note"><span className="admin-muted">Staff note: </span>{original.staffNote}</p>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
 
 // Enquiries from the public contact form, request forms and Ask Tera, newest first. One short
-// line each (Robert, 14 November 2026); click a line to open it: the message, the contact
-// details, Mark contacted and Tera's draft reply (AdminLeadReply).
+// line each (Robert, 14 November 2026); click a line to open it: what they sent, the contact
+// details, Mark contacted and Tera's draft reply (AdminLeadReply), across the full width.
 export default function AdminLeadsTable({ leads, loadError }) {
   const [rows, setRows] = useState(leads ?? []);
   const [error, setError] = useState(loadError ?? null);
@@ -125,10 +159,8 @@ export default function AdminLeadsTable({ leads, loadError }) {
                     <tr className="lead-reply-row">
                       <td colSpan={7}>
                         <div className="lead-detail">
+                          <LeadOriginal lead={lead} />
                           <dl className="lead-facts">
-                            <div><dt>Received</dt><dd>{formatDateTime(lead.created_at)}</dd></div>
-                            <div><dt>From</dt><dd>{lead.name}{lead.company ? `, ${lead.company}` : ''}</dd></div>
-                            <div><dt>Email</dt><dd><a href={`mailto:${lead.email}`} className="admin-link">{lead.email}</a></dd></div>
                             {lead.phone ? <div><dt>Phone</dt><dd><a href={`tel:${lead.phone}`} className="admin-link">{lead.phone}</a></dd></div> : null}
                             <div><dt>Enquiry</dt><dd>{inquiryLabel(lead.inquiry_type)}</dd></div>
                             <div>
@@ -136,7 +168,6 @@ export default function AdminLeadsTable({ leads, loadError }) {
                               <dd>{lead.status === 'contacted' ? `Contacted ${lead.contacted_at ? formatDateTime(lead.contacted_at) : ''}` : 'New, not yet contacted'}</dd>
                             </div>
                           </dl>
-                          {lead.message ? <p className="admin-message">{lead.message}</p> : <p className="admin-muted">No message.</p>}
                           {lead.status !== 'contacted' && (
                             <div className="lead-actions">
                               <button

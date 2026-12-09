@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { formatDateTime } from '@/lib/adminFormat';
+import { replyBoxRows } from '@/lib/leadOriginal';
 
 // Admin -> Leads: Tera's draft reply to one enquiry (Robert, 2026-10-05).
 // Staff read it, change it if they like, and send it to the person by email,
@@ -26,7 +27,17 @@ export default function AdminLeadReply({ lead, onChange }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const boxRef = useRef(null);
   const base = `/api/admin/leads/${encodeURIComponent(lead.id)}`;
+
+  // The box is as tall as its text, across the full width: nothing is cut off and
+  // nothing scrolls inside it (Robert, 9 December 2026).
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  }, [text]);
 
   async function run(label, work) {
     setBusy(label);
@@ -71,8 +82,9 @@ export default function AdminLeadReply({ lead, onChange }) {
       </label>
       <textarea
         id={`reply-${lead.id}`}
+        ref={boxRef}
         className="lead-reply-box"
-        rows={isCallback ? 6 : 10}
+        rows={replyBoxRows(text, isCallback ? 6 : 10)}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={isCallback ? 'What to cover on the call.' : 'Write the reply to send.'}
