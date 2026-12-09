@@ -29,13 +29,11 @@ function LeadOriginal({ lead }) {
       {original.available ? (
         <p className="lead-original-text">{original.body}</p>
       ) : (
-        <>
-          <p className="admin-muted" role="note">{original.missing}</p>
-          {original.staffNote ? (
-            <p className="lead-original-text lead-original-note"><span className="admin-muted">Staff note: </span>{original.staffNote}</p>
-          ) : null}
-        </>
+        <p className="admin-muted" role="note">{original.missing}</p>
       )}
+      {original.staffNote ? (
+        <p className="lead-original-text lead-original-note"><span className="admin-muted">Staff note: </span>{original.staffNote}</p>
+      ) : null}
     </section>
   );
 }

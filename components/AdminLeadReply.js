@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { formatDateTime } from '@/lib/adminFormat';
 import { replyBoxRows } from '@/lib/leadOriginal';
@@ -20,6 +20,13 @@ async function call(url, method, body) {
   return data;
 }
 
+// Set the box to the exact height of its text (borders included).
+function fitReplyBox(box) {
+  if (!box) return;
+  box.style.height = 'auto';
+  box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+}
+
 export default function AdminLeadReply({ lead, onChange }) {
   const draft = lead.draft;
   const isCallback = lead.inquiry_type === 'callback';
@@ -31,13 +38,29 @@ export default function AdminLeadReply({ lead, onChange }) {
   const base = `/api/admin/leads/${encodeURIComponent(lead.id)}`;
 
   // The box is as tall as its text, across the full width: nothing is cut off and
-  // nothing scrolls inside it (Robert, 9 December 2026).
+  // nothing scrolls inside it (Robert, 9 December 2026). It is measured again when the
+  // text changes and whenever its width changes (a narrower window wraps more lines).
   useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    box.style.height = 'auto';
-    box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    fitReplyBox(boxRef.current);
   }, [text]);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    let width = box.clientWidth;
+    const refit = () => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      fitReplyBox(box);
+    };
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(refit);
+      observer.observe(box);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', refit);
+    return () => window.removeEventListener('resize', refit);
+  }, [draft?.status]);
 
   async function run(label, work) {
     setBusy(label);

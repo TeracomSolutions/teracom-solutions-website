@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, Play, Plus, RefreshCw } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/adminFormat';
+import { REPLY_NOTE_MAX, replyBoxRows, replyNote } from '@/lib/leadOriginal';
 
 // The lead finder on the Leads page (api/staff_leadgen.py in the backend): find businesses that could buy from us,
 // review them, have the AI draft a first email, approve it, and send it within the Spam Act. Four parts, each its
@@ -365,6 +366,12 @@ function MessageDetail({ m, canSend, onChanged }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  // Their reply, pasted in when they reply, is stored with the enquiry so it shows as what
+  // they sent above Tera's draft (Robert, 9 December 2026).
+  const [theirEmail, setTheirEmail] = useState('');
+  const [theirSubject, setTheirSubject] = useState(m.subject ? `Re: ${m.subject}` : '');
+  const replied = replyNote({ subject: theirSubject, email: theirEmail, note });
+  const tooLong = replied.length > REPLY_NOTE_MAX;
   const editable = ['draft', 'approved', 'failed'].includes(m.status);
   const changed = subject !== m.subject || body !== m.body;
 
@@ -402,9 +409,18 @@ function MessageDetail({ m, canSend, onChanged }) {
         {editable ? <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => act('discard', () => call(`/messages/${m.id}/discard`, 'POST'))}>Discard</button> : null}
       </div>
       {m.status === 'sent' && !m.replied_at ? (
-        <div className="admin-actions">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What they said (optional)" maxLength={2000} />
-          <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => act('replied', () => call(`/messages/${m.id}/replied`, 'POST', { note }))}>They replied: make it a lead</button>
+        <div className="lead-reply">
+          <label className="form-editor-label">Their email (paste their own words; leave out our email quoted under them)
+            <textarea rows={replyBoxRows(theirEmail, 8)} value={theirEmail} onChange={(e) => setTheirEmail(e.target.value)} placeholder="Paste their reply here, so it shows above Tera's draft on the Enquiries tab." />
+          </label>
+          <label className="form-editor-label">Subject of their email<input value={theirSubject} onChange={(e) => setTheirSubject(e.target.value)} /></label>
+          <label className="form-editor-label">Staff note (optional)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: wants a call next week" /></label>
+          <p className={tooLong ? 'form-error' : 'admin-muted'}>
+            {replied.length} of {REPLY_NOTE_MAX} characters{tooLong ? '. Too long: cut the quoted earlier emails or the note.' : ''}
+          </p>
+          <div className="admin-actions">
+            <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy) || tooLong} onClick={() => act('replied', () => call(`/messages/${m.id}/replied`, 'POST', { note: replied }))}>They replied: make it a lead</button>
+          </div>
         </div>
       ) : null}
       {m.replied_at ? <p className="admin-muted">Replied {formatDateTime(m.replied_at)}; it is on the Enquiries tab.</p> : null}
