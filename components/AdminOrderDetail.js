@@ -95,7 +95,7 @@ export default function AdminOrderDetail({ detail }) {
       );
     }
     return (
-      <div className="admin-card order-hold" role="alert">
+      <div className="admin-card order-hold" id="order-hold" role="alert">
         <h3 className="admin-heading">On hold: do not ship or order anything yet</h3>
         <p>The card fraud check held this order{hold.at ? ` on ${formatDateTime(hold.at)}` : ''} because:</p>
         <ul>{hold.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -172,12 +172,18 @@ export default function AdminOrderDetail({ detail }) {
 
     // Sort steps by seq
     const sortedSteps = [...steps].sort((a, b) => a.seq - b.seq);
+    const held = Boolean(detail.hold?.held);
 
     return (
       <div className="admin-card">
         <h3 className="admin-heading">Order Steps</h3>
+        {held && (
+          <p className="admin-muted">
+            On hold: the steps wait until the hold is released. <a href="#order-hold">Check it, then release the hold</a>.
+          </p>
+        )}
         {sortedSteps.map((step) => {
-          const buttons = stepButtons(step, steps);
+          const buttons = stepButtons(step, steps, { held });
           const tone = statusTone(step.status);
 
           return (
@@ -289,7 +295,8 @@ export default function AdminOrderDetail({ detail }) {
 
   return (
     <>
-      <OrderStageStrip orderId={order.id} stages={detail.stages} current={detail.current_stage} stuck={detail.stuck} />
+      <OrderStageStrip orderId={order.id} stages={detail.stages} current={detail.current_stage} stuck={detail.stuck}
+        held={Boolean(detail.hold?.held)} />
       {renderHold()}
       {renderOrderCard()}
       {renderLinesTable()}
