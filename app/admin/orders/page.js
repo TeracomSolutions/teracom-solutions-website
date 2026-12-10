@@ -201,7 +201,7 @@ export default async function AdminOrdersPage({ searchParams }) {
                     {orderStatusLabel(order.status)}
                   </td>
                   <td>
-                    <OrderStageStrip compact stages={order.stages} current={order.current_stage} stuck={order.stuck} held={Boolean(order.on_hold)} />
+                    <OrderStageStrip compact stages={order.stages} current={order.current_stage} stuck={order.stuck} />
                     <div className="admin-muted">{order.current_stage === 'complete' ? 'Complete' : 'At: ' + stageName(order.current_stage)}</div>
                   </td>
                   <td>

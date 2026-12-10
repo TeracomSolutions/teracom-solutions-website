@@ -8,7 +8,8 @@ import { stageMark, stageName, stageStateText, stageTone, stripView, stripWarnin
 
 // The order's stages from Paid to Complete. compact: one mark per stage for the orders list.
 // Otherwise the full strip for the order page, with times, Zoho links, problems and the button that moves it on.
-// held: the card fraud hold is on, so the strip says to check it and release it first, and offers nothing else.
+// held (order page only): the card fraud hold is on, so the strip says to check it and release it first, and offers
+// nothing else.
 export default function OrderStageStrip({ orderId, stages, compact = false, current, stuck, held = false }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -28,8 +29,7 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
             {stageMark(stage.state)}
           </span>
         ))}
-        {held ? <span className="admin-status is-bad order-strip-stuck">On hold</span>
-          : stuck ? <span className="admin-status is-bad order-strip-stuck">Stuck</span> : null}
+        {stuck ? <span className="admin-status is-bad order-strip-stuck">Stuck</span> : null}
       </span>
     );
   }
@@ -51,11 +51,13 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
     }
   }
 
+  const warning = stripWarning({ held, stuck });
+
   return (
     <div className="admin-card order-strip">
       <h3 className="admin-heading">
         Where this order is up to
-        {stripWarning({ held, stuck }) ? <span className="admin-status is-bad">{stripWarning({ held, stuck })}</span> : null}
+        {warning ? <span className="admin-status is-bad">{warning}</span> : null}
       </h3>
       <ol className="order-strip-list">
         {stripView(stages, { held }).map((stage) => {
