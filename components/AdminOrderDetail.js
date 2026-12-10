@@ -95,7 +95,7 @@ export default function AdminOrderDetail({ detail }) {
       );
     }
     return (
-      <div className="admin-card order-hold" role="alert">
+      <div className="admin-card order-hold" id="order-hold" role="alert">
         <h3 className="admin-heading">On hold: do not ship or order anything yet</h3>
         <p>The card fraud check held this order{hold.at ? ` on ${formatDateTime(hold.at)}` : ''} because:</p>
         <ul>{hold.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -289,7 +289,8 @@ export default function AdminOrderDetail({ detail }) {
 
   return (
     <>
-      <OrderStageStrip orderId={order.id} stages={detail.stages} current={detail.current_stage} stuck={detail.stuck} />
+      <OrderStageStrip orderId={order.id} stages={detail.stages} current={detail.current_stage} stuck={detail.stuck}
+        held={Boolean(detail.hold?.held)} />
       {renderHold()}
       {renderOrderCard()}
       {renderLinesTable()}

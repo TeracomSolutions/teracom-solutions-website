@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { formatDateTime } from '@/lib/adminFormat';
-import { stageButton, stageMark, stageName, stageStateText, stageTone } from '@/lib/orderStages';
+import { stageMark, stageName, stageStateText, stageTone, stripView, stripWarning } from '@/lib/orderStages';
 
 // The order's stages from Paid to Complete. compact: one mark per stage for the orders list.
 // Otherwise the full strip for the order page, with times, Zoho links, problems and the button that moves it on.
-export default function OrderStageStrip({ orderId, stages, compact = false, current, stuck }) {
+// held: the card fraud hold is on, so the strip says to check it and release it first, and offers nothing else.
+export default function OrderStageStrip({ orderId, stages, compact = false, current, stuck, held = false }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -27,7 +28,8 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
             {stageMark(stage.state)}
           </span>
         ))}
-        {stuck ? <span className="admin-status is-bad order-strip-stuck">Stuck</span> : null}
+        {held ? <span className="admin-status is-bad order-strip-stuck">On hold</span>
+          : stuck ? <span className="admin-status is-bad order-strip-stuck">Stuck</span> : null}
       </span>
     );
   }
@@ -53,11 +55,11 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
     <div className="admin-card order-strip">
       <h3 className="admin-heading">
         Where this order is up to
-        {stuck ? <span className="admin-status is-bad">Stuck: nothing has moved for a day</span> : null}
+        {stripWarning({ held, stuck }) ? <span className="admin-status is-bad">{stripWarning({ held, stuck })}</span> : null}
       </h3>
       <ol className="order-strip-list">
-        {stages.map((stage) => {
-          const button = stageButton(stage);
+        {stripView(stages, { held }).map((stage) => {
+          const button = stage.button;
           return (
             <li key={stage.key} className={`order-strip-step is-${stageTone(stage.state)}${stage.key === current ? ' is-current' : ''}`}>
               <span className="order-strip-mark" aria-hidden="true">{stageMark(stage.state)}</span>
