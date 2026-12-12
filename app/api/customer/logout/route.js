@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicUrl } from '@/lib/publicUrl';
 
 import { clearCustomerSessionCookies } from '@/lib/customerSession';
 import { sameOrigin } from '@/lib/sameOrigin';
@@ -14,5 +15,5 @@ import { sameOrigin } from '@/lib/sameOrigin';
 // Same plain-form-POST-redirects convention as app/api/leads/route.js.
 export async function POST(req) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Not allowed' }, { status: 403 });
-  return clearCustomerSessionCookies(NextResponse.redirect(new URL('/', req.url), 303));
+  return clearCustomerSessionCookies(NextResponse.redirect(publicUrl('/', req), 303));
 }

@@ -2,6 +2,7 @@ import { after, NextResponse } from 'next/server';
 
 import { submitLead } from '@/lib/api/leads';
 import { metaVisitor, sendMetaEvent } from '@/lib/api/meta';
+import { publicUrl } from '@/lib/publicUrl';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { ApiError } from '@/lib/api/client';
 import { checkSharedRateLimit, clientIpFromRequest } from '@/lib/rateLimit';
@@ -53,7 +54,7 @@ export async function POST(req) {
     // logged distinctly server-side so the two cases stay distinguishable
     // in the logs even though the visitor sees the same generic message.
     console.warn('Lead submission rate limited', rateLimitKey, `retry after ${rateLimit.retryAfterSeconds}s`);
-    return NextResponse.redirect(new URL(`${returnPath}?lead=error#contact`, req.url), 303);
+    return NextResponse.redirect(publicUrl(`${returnPath}?lead=error#contact`, req), 303);
   }
 
   // The keyless spam guard (lib/formGuard.js). A caught submission gets the
@@ -66,7 +67,7 @@ export async function POST(req) {
   });
   if (verdict.spam) {
     console.warn('Lead submission looked like spam', verdict.reasons.join(','), clientIpFromRequest(req));
-    return NextResponse.redirect(new URL(`${returnPath}?lead=received#contact`, req.url), 303);
+    return NextResponse.redirect(publicUrl(`${returnPath}?lead=received#contact`, req), 303);
   }
 
   // Checked before anything is written. A bot posting straight at this
@@ -74,7 +75,7 @@ export async function POST(req) {
   const human = await verifyTurnstile(lead['cf-turnstile-response'], clientIpFromRequest(req));
   if (!human.ok) {
     console.warn('Lead submission failed Turnstile', human.reason);
-    return NextResponse.redirect(new URL(`${returnPath}?lead=error#contact`, req.url), 303);
+    return NextResponse.redirect(publicUrl(`${returnPath}?lead=error#contact`, req), 303);
   }
 
   const inquiryType = INTEREST_TO_INQUIRY_TYPE[lead.interest] || 'platform_question';
@@ -93,7 +94,7 @@ export async function POST(req) {
     // homepage renders an honest "something went wrong" state for it.
     const status = error instanceof ApiError ? error.status : 0;
     console.error('Lead submission failed', status, error instanceof Error ? error.message : error);
-    return NextResponse.redirect(new URL(`${returnPath}?lead=error#contact`, req.url), 303);
+    return NextResponse.redirect(publicUrl(`${returnPath}?lead=error#contact`, req), 303);
   }
 
   // The enquiry for Meta ads, from the server; the page the visitor lands on
@@ -111,5 +112,5 @@ export async function POST(req) {
     })
   );
 
-  return NextResponse.redirect(new URL(`${returnPath}?lead=received&lead_id=${leadId}#contact`, req.url), 303);
+  return NextResponse.redirect(publicUrl(`${returnPath}?lead=received&lead_id=${leadId}#contact`, req), 303);
 }
