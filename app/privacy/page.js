@@ -51,7 +51,6 @@ const SECTIONS = [
       { label: 'Google', text: 'Website analytics and embedded maps.' },
       { label: 'Meta', text: 'Advertising on Facebook and Instagram, and measuring it.' },
       { label: 'YouTube', text: 'Embedded product videos.' },
-      { label: 'Vercel', text: 'Website hosting.' },
       { label: 'Cloudflare', text: 'Checks that form submissions come from a person rather than a bot.' },
       'Some of these providers store or process information outside Australia. We may also disclose information where the law requires it.',
     ],

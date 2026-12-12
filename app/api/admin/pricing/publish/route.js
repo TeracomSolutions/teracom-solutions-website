@@ -12,7 +12,7 @@ export const GET = withAdminSession(async ({ token }) => {
 });
 
 // Only a real staff session may clear the store pages, and only once the backend
-// has accepted the publish: each clear makes every store page rebuild on Vercel.
+// has accepted the publish: each clear makes every store page rebuild.
 export const POST = withAdminSession(async ({ token }) => {
   const result = await publishPrices(token);
   refreshPricePages();

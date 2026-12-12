@@ -49,7 +49,7 @@ export default function SiteMotion() {
     document.addEventListener('pointermove', onSpot, { passive: true });
 
     // A thin red bar across the top shows how far down the page you are, and the big pictures beside
-    // the copy drift a little slower than the page (the depth effect on Stripe, Linear and Vercel).
+    // the copy drift a little slower than the page (the depth effect on the Stripe and Linear sites).
     // Both are written straight to CSS variables, so scrolling never re-renders anything.
     let scrollFrame = 0;
     const onScroll = () => {

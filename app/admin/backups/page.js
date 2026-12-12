@@ -34,7 +34,7 @@ export default async function AdminBackupsPage() {
           </ul>
 
           <h4>Things to know</h4>
-          <p>A failed backup shows here and on the Backup NAS card, goes on the Audit log and is emailed. Each backup also holds the website&apos;s code (the website and console, and the backend, every branch and commit), so it can be rebuilt even without GitHub. Vercel&apos;s own settings stay in Vercel. How to open a backup and restore it is in the backend&apos;s docs/operations/site-backup.md.</p>
+          <p>A failed backup shows here and on the Backup NAS card, goes on the Audit log and is emailed. Each backup also holds the website&apos;s code (the website and console, and the backend, every branch and commit), so it can be rebuilt even without GitHub. The website&apos;s hosting settings stay in Coolify; the Stripe and Turnstile keys saved on Connections are in the backup. How to open a backup and restore it is in the backend&apos;s docs/operations/site-backup.md.</p>
         </AdminHelpIcon>
       </h1>
 
