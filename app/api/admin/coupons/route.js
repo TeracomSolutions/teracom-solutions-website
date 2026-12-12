@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { createCoupon, listCoupons, updateCoupon } from '@/lib/api/adminCoupons';
+import { createCoupon, deleteCoupon, listCoupons, updateCoupon } from '@/lib/api/adminCoupons';
+import { decideCouponDelete } from '@/lib/couponDelete';
 import { ApiError } from '@/lib/api/client';
 import { adminSessionToken, staffSessionIsValid } from '@/lib/adminApi';
 import { staffMe } from '@/lib/api/adminAuth';
@@ -118,4 +119,16 @@ export async function PATCH(req) {
     }
     return NextResponse.json({ error: 'Could not reach the coupon service.' }, { status: 502 });
   }
+}
+
+// Deletes a code for good, but only one never used on an order: a used code is
+// refused with 409 here, before the coupon service is asked, so order history
+// stays intact.
+export async function DELETE(req) {
+  const refused = await couponAccess('write');
+  if (refused) return refused;
+
+  const code = new URL(req.url).searchParams.get('code');
+  const { status, body } = await decideCouponDelete(code, { listCoupons, deleteCoupon });
+  return NextResponse.json(body, { status });
 }
