@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { createCoupon, listCoupons, updateCoupon } from '@/lib/api/adminCoupons';
+import { createCoupon, deleteCoupon, listCoupons, updateCoupon } from '@/lib/api/adminCoupons';
 import { ApiError } from '@/lib/api/client';
+import { COUPON_IN_USE_REASON, canDeleteCoupon, couponDeleteRefusal } from '@/lib/couponEdit';
 import { adminSessionToken, staffSessionIsValid } from '@/lib/adminApi';
 import { staffMe } from '@/lib/api/adminAuth';
 import { levelAllows, sectionLevel } from '@/lib/staffAccessRules';
@@ -117,5 +118,41 @@ export async function PATCH(req) {
       return NextResponse.json({ error: 'No such code.' }, { status: 404 });
     }
     return NextResponse.json({ error: 'Could not reach the coupon service.' }, { status: 502 });
+  }
+}
+
+const CouponDelete = z.object({ code: z.string().min(1).max(40) });
+
+// Delete a code that has never been used on an order. The use count is
+// checked here first, and the backend refuses a used code with 409 as well,
+// so order history stays whole even if one side is out of date.
+export async function DELETE(req) {
+  const refused = await couponAccess('write');
+  if (refused) return refused;
+
+  const parsed = CouponDelete.safeParse({ code: new URL(req.url).searchParams.get('code') || '' });
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+  const { code } = parsed.data;
+
+  let coupon = null;
+  try {
+    const data = await listCoupons();
+    coupon = (data?.coupons || []).find((c) => c.code === code) || null;
+  } catch (err) {
+    console.error('Could not list coupons before delete', err instanceof ApiError ? err.status : err);
+    return NextResponse.json({ error: 'Could not reach the coupon service.' }, { status: 502 });
+  }
+  if (!coupon) return NextResponse.json({ error: 'No such code.' }, { status: 404 });
+  if (!canDeleteCoupon(coupon)) return NextResponse.json({ error: COUPON_IN_USE_REASON }, { status: 409 });
+
+  try {
+    await deleteCoupon(code);
+    return NextResponse.json({ deleted: code });
+  } catch (err) {
+    const { status, error } = couponDeleteRefusal(err instanceof ApiError ? err.status : 0);
+    if (status === 502) console.error('Could not delete coupon', err instanceof ApiError ? err.status : err);
+    return NextResponse.json({ error }, { status });
   }
 }
