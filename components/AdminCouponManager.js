@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgePercent, Check, Pencil, Plus, X } from 'lucide-react';
+import { BadgePercent, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 // Issuing a discount by hand.
 //
@@ -11,7 +11,7 @@ import { BadgePercent, Check, Pencil, Plus, X } from 'lucide-react';
 // optional fields is how someone accidentally creates a code with no expiry
 // and no limit.
 
-import { couponToForm, couponPatch } from '@/lib/couponEdit';
+import { COUPON_IN_USE, couponCanDelete, couponPatch, couponToForm, deleteConfirmText } from '@/lib/couponEdit';
 
 const BLANK = {
   code: '',
@@ -253,6 +253,31 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
     }
   }
 
+  // Only a code never used on an order can go; the route refuses a used one too.
+  async function remove(coupon) {
+    setError('');
+    setNotice('');
+    if (!couponCanDelete(coupon)) {
+      setError(COUPON_IN_USE);
+      return;
+    }
+    if (!window.confirm(deleteConfirmText(coupon))) return;
+    try {
+      const res = await fetch(`/api/admin/coupons?code=${encodeURIComponent(coupon.code)}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Could not delete that code.');
+        return;
+      }
+      if (editing?.code === coupon.code) cancelEdit();
+      setCoupons((list) => list.filter((c) => c.code !== coupon.code));
+      setNotice(`${coupon.code} deleted.`);
+      refresh();
+    } catch {
+      setError('Could not reach the coupon service.');
+    }
+  }
+
   return (
     <>
       <form ref={formRef} className="coupon-admin-form" onSubmit={handleSave}>
@@ -461,6 +486,25 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
                         </>
                       )}
                     </button>
+                    {couponCanDelete(c) ? (
+                      <button type="button" className="btn btn-secondary coupon-admin-toggle" onClick={() => remove(c)}>
+                        <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" /> Delete
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-secondary coupon-admin-toggle"
+                          disabled
+                          title={COUPON_IN_USE}
+                          aria-describedby={`coupon-keep-${c.code}`}
+                        >
+                          <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" /> Delete
+                        </button>
+                        <br />
+                        <small id={`coupon-keep-${c.code}`}>{COUPON_IN_USE}</small>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
