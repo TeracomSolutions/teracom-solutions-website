@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicOrigin } from '@/lib/publicUrl';
 
 import { withAdminSession } from '@/lib/adminApi';
 import { growthCall } from '@/lib/api/adminGrowth';
@@ -13,7 +14,7 @@ export const POST = withAdminSession(async ({ req, token, params }) => {
   }
   const body = await req.json().catch(() => ({}));
   if (params.action === 'authorize') {
-    const origin = new URL(req.url).origin;
+    const origin = publicOrigin(req);
     return NextResponse.json(await growthCall(token, 'POST', 'business_profile/authorize', { body: { redirect_uri: `${origin}/api/admin/growth/google/callback` } }));
   }
   return NextResponse.json(await growthCall(token, 'POST', `business_profile/${params.action}`, { body }));
