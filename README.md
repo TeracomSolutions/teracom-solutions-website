@@ -2,7 +2,7 @@
 
 The public website at https://www.teracomsolutions.com.au and the staff console at `/admin`: marketing pages, the online store with Stripe checkout, brand and product pages, free tools and calculators, Resources, the Ask Tera assistant, and lead capture.
 
-It is a Next.js 15 (App Router) and React 19 application, written in JavaScript, deployed on Vercel (Sydney region) from the `main` branch. It keeps no data of its own: everything is read from and written to the website backend, the separate repository `teracom-website-backend`, which runs on VM 101 and is reached at https://api.teracomsolutions.com.au through a Cloudflare Tunnel.
+It is a Next.js 15 (App Router) and React 19 application, written in JavaScript, built and hosted by Coolify on our own server (VM 120, application teracom-website) from the `main` branch. It keeps no data of its own: everything is read from and written to the website backend, the separate repository `teracom-website-backend`, which runs on VM 101 and is reached at https://api.teracomsolutions.com.au through a Cloudflare Tunnel.
 
 ## Repository layout
 
@@ -23,7 +23,7 @@ docs/                   documentation; start at docs/README.md
 brand-assets/           original brand artwork (see brand-assets/README.md)
 .github/workflows/      CI (lint, test, build) and the dependency audit
 middleware.js           keeps console sessions fresh and guards /admin
-next.config.mjs, vercel.json, jsconfig.json, .eslintrc.json, .nvmrc   tool configuration
+next.config.mjs, jsconfig.json, .eslintrc.json, .nvmrc   tool configuration
 ```
 
 The `@/` import alias means the repository root (`@/lib/...`, `@/components/...`).
@@ -45,11 +45,11 @@ npm run build
 
 ## Configuration
 
-Every setting is an environment variable. `.env.example` lists them with what each is for. Real values live in Vercel (Project Settings, Environment Variables); the website never reads a secret from the repository. The backend address is `BACKEND_API_URL`, and the website's server proves who it is to the backend with `WEBSITE_FRONTEND_SERVICE_TOKEN`, which must match the backend's setting of the same name. Keys that staff enter in the console (AI providers, Zoho, Cloudflare, Vercel, voice) are stored encrypted by the backend, not here.
+Every setting is an environment variable. `.env.example` lists them with what each is for. Real values live in Coolify (this website's application, Environment Variables); Stripe and Turnstile keys are set from the console's Connections cards, which write them there and redeploy; the website never reads a secret from the repository. The backend address is `BACKEND_API_URL`, and the website's server proves who it is to the backend with `WEBSITE_FRONTEND_SERVICE_TOKEN`, which must match the backend's setting of the same name. Keys that staff enter in the console (AI providers, Zoho, Cloudflare, Coolify, Stripe, Turnstile, voice) are stored encrypted by the backend, not here.
 
 ## Deploying
 
-A merge to `main` deploys to production on Vercel. The CI workflow runs on every pull request. Production deployments are listed in the repository's GitHub deployments (environment `Production`).
+A merge to `main` deploys to production on Coolify. The CI workflow runs on every pull request. Deployments are listed in Coolify under the application's Deployments, and the console's Connections and Platform rules pages show the latest one.
 
 ## Conventions
 

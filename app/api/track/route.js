@@ -10,6 +10,7 @@ import {
   referrerHost,
   sydneyDay,
   visitorHash,
+  visitorPlace,
 } from '@/lib/visitTracking';
 
 // The first-party visit beacon. The browser sends only the path and the
@@ -41,8 +42,7 @@ export async function POST(req) {
   const view = {
     path: body.path,
     referrer_host: referrerHost(body.referrer, req.headers.get('host') || ''),
-    country: (req.headers.get('x-vercel-ip-country') || '').slice(0, 2) || null,
-    region: req.headers.get('x-vercel-ip-country-region') ? decodeURIComponent(req.headers.get('x-vercel-ip-country-region')).slice(0, 100) : null,
+    ...visitorPlace(req.headers),
     device: deviceFromUserAgent(userAgent),
     visitor_hash: visitorHash({ ip: clientIpFromRequest(req), userAgent, day: sydneyDay(), salt }),
   };
