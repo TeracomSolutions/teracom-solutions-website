@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgePercent, Check, Pencil, Plus, X } from 'lucide-react';
+import { BadgePercent, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 // Issuing a discount by hand.
 //
@@ -11,7 +11,7 @@ import { BadgePercent, Check, Pencil, Plus, X } from 'lucide-react';
 // optional fields is how someone accidentally creates a code with no expiry
 // and no limit.
 
-import { couponToForm, couponPatch } from '@/lib/couponEdit';
+import { COUPON_IN_USE_REASON, canDeleteCoupon, couponToForm, couponPatch, deleteConfirmText } from '@/lib/couponEdit';
 
 const BLANK = {
   code: '',
@@ -199,6 +199,33 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
         return;
       }
       setNotice(`${coupon.code} ${coupon.active ? 'switched off' : 'switched on'}.`);
+      refresh();
+    } catch {
+      setError('Could not reach the coupon service.');
+    }
+  }
+
+  // Only a code never used on an order can go; the route and the backend
+  // both refuse a used one, so order history stays whole.
+  async function remove(coupon) {
+    if (!canDeleteCoupon(coupon)) return;
+    if (!window.confirm(deleteConfirmText(coupon))) return;
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`/api/admin/coupons?code=${encodeURIComponent(coupon.code)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || 'Could not delete that code.');
+        refresh();
+        return;
+      }
+      if (editing?.code === coupon.code) {
+        setEditing(null);
+        setForm(BLANK);
+      }
+      setCoupons((list) => list.filter((c) => c.code !== coupon.code));
+      setNotice(`${coupon.code} deleted.`);
       refresh();
     } catch {
       setError('Could not reach the coupon service.');
@@ -404,6 +431,18 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
                         </>
                       )}
                     </button>
+                    {canDeleteCoupon(c) ? (
+                      <button type="button" className="btn btn-secondary coupon-admin-toggle coupon-admin-delete" onClick={() => remove(c)}>
+                        <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" /> Delete
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" className="btn btn-secondary coupon-admin-toggle" disabled aria-describedby={`coupon-keep-${c.id}`} title={COUPON_IN_USE_REASON}>
+                          <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" /> Delete
+                        </button>
+                        <small id={`coupon-keep-${c.id}`} className="coupon-admin-delete-reason">{COUPON_IN_USE_REASON}</small>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

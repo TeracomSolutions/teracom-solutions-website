@@ -52,7 +52,7 @@ export default async function AdminCouponsPage() {
             Discount codes
             <AdminHelpIcon>
               <h4>What this page is for</h4>
-              <p>Discount codes customers type in the cart: a percentage or a dollar amount off, with optional limits (the most a percentage can take off, a minimum order, an expiry date, total uses, and only for a trade tier: Silver, Gold or Platinum). The code itself cannot be changed once made; a code can be switched off.</p>
+              <p>Discount codes customers type in the cart: a percentage or a dollar amount off, with optional limits (the most a percentage can take off, a minimum order, an expiry date, total uses, and only for a trade tier: Silver, Gold or Platinum). The code itself cannot be changed once made; a code can be switched off. A code never used on an order can be deleted; a used one stays so order history is kept, so switch it off instead.</p>
               <h4>Good to know</h4>
               <p>A use is counted only when the order is paid, not when the code is typed. Marketing specials can point to a code; make the code here first.</p>
             </AdminHelpIcon>
