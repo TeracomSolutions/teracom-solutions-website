@@ -9,6 +9,7 @@ import { brands } from '@/lib/brands';
 import { tools } from '@/lib/tools';
 import { getAllProducts, getCatalogue } from '@/lib/catalogue';
 import sitemap from '@/app/sitemap';
+import { HOSTING, runningCommit } from '@/lib/deployInfo';
 
 // "Website intelligence" feed for the Teracom AI platform: everything the
 // website runs on its own -- schedules, news feeds, integrations -- and
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
 
 const SCHEDULES = [
   { id: 'industry-news', what: `Industry news feeds (${NEWS_SOURCES.length} publishers)`, schedule: 'Hourly -- cached feeds refresh on the first visit after an hour' },
-  { id: 'deploy', what: 'Website deploys (Vercel)', schedule: 'Automatic on every merge to main' },
+  { id: 'deploy', what: `Website deploys (${HOSTING})`, schedule: 'Automatic on every merge to main' },
   { id: 'ci', what: 'Lint, tests and build (GitHub Actions)', schedule: 'Every pull request and every merge to main' },
   { id: 'dependency-alerts', what: 'Dependency security alerts (GitHub Dependabot)', schedule: 'Continuous' },
   { id: 'sitemap', what: 'Sitemap (submitted to Google Search Console)', schedule: 'Rebuilt on every deploy; Google re-reads it periodically' },
@@ -82,8 +83,9 @@ export async function GET() {
     overall: Object.values(checks).every(Boolean) ? 'ok' : 'attention',
     checks,
     deploy: {
-      commit: (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || null,
-      environment: process.env.VERCEL_ENV || process.env.NODE_ENV || null,
+      hosting: HOSTING,
+      commit: runningCommit().slice(0, 7) || null,
+      environment: process.env.NODE_ENV || null,
     },
     schedules: SCHEDULES,
     newsFeeds: feeds,

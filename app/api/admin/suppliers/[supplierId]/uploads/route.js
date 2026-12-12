@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import { withAdminSession } from '@/lib/adminApi';
 import { fetchSupplierUploads, uploadSupplierFeed } from '@/lib/api/adminSuppliers';
 
-// Vercel caps a serverless request body at 4.5 MB, so that is the real
-// limit here whatever the backend's own (10 MB) allows.
+// Kept at 4 MB, well under the backend's own 10 MB limit, so a large
+// spreadsheet is refused here with a clear message.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.csv', '.xlsx', '.xls'];
 

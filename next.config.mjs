@@ -1,9 +1,12 @@
 import { execSync } from 'node:child_process';
 
-// Which commit this build is and when it was made (shown on the About page). Vercel supplies the
-// commit; elsewhere it is read from git.
+// Which commit this build is and when it was made (shown on the About page and the Connections
+// deployment card). Coolify supplies SOURCE_COMMIT to the build when the application's Advanced >
+// Build > Source commit availability is "Available during build"
+// (https://coolify.io/docs/knowledge-base/environment-variables, checked 12 December 2026);
+// otherwise it is read from git, and is blank when the build has no .git folder.
 function buildCommit() {
-  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA;
+  if (process.env.SOURCE_COMMIT) return process.env.SOURCE_COMMIT;
   try {
     return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   } catch {
@@ -77,9 +80,9 @@ const nextConfig = {
             key: 'Content-Security-Policy-Report-Only',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://connect.facebook.net https://maps.googleapis.com https://va.vercel-scripts.com",
+              "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://connect.facebook.net https://maps.googleapis.com",
               "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com",
-              "connect-src 'self' https://api.stripe.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://challenges.cloudflare.com https://maps.googleapis.com https://vitals.vercel-insights.com",
+              "connect-src 'self' https://api.stripe.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://challenges.cloudflare.com https://maps.googleapis.com",
               "img-src 'self' data: blob: https:",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",

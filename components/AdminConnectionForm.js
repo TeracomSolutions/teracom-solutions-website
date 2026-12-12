@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 // The settings for one connection the console keeps itself: the Zoho
-// Books, Cloudflare, Vercel and email keys, and the warning levels of the
+// Books, Cloudflare, Coolify, Stripe, Turnstile and email keys, and the warning levels of the
 // backend's own checks. Saved keys are never sent back: a blank secret box
 // keeps the saved one. The steps follow each provider's own guide
 // (checked 2026-10-04).
@@ -27,10 +27,20 @@ const HOW_TO = {
     'Account Resources: Include, the Teracom account. Zone Resources: Include, Specific zone, teracomsolutions.com.au.',
     'Continue to summary, Create Token, and paste the token here. Cloudflare shows it only once.',
   ],
-  vercel: [
-    'In Vercel open your Account Settings, Tokens page (vercel.com/account/tokens).',
-    'Name it Teracom console. In Scope pick the Teracom Solutions team, then the teracom-solutions-website project.',
-    'Choose an expiration, select Create, and paste the token here. Vercel shows it only once.',
+  coolify: [
+    "Coolify hosts this website. Open Coolify (on the office network), then Keys & Tokens, API tokens, and create a token for this console with read, write and deploy.",
+    "Paste the token here. Coolify address is the address you open Coolify at, for example http://10.0.0.193:8000.",
+    "Application uuid: open this website's application in Coolify; the uuid is the last part of the page address. Use this business's own website only: the console refuses an application that does not serve this website's address.",
+    'Press Save, then Test: it reads the application and its latest deployment.',
+  ],
+  stripe: [
+    'Open the API keys page of the Stripe Dashboard (dashboard.stripe.com/apikeys). Copy the Secret key (or a restricted key with the access checkout needs) and the Publishable key.',
+    'Open the Webhooks page (dashboard.stripe.com/webhooks), choose the endpoint that ends /api/webhooks/stripe and reveal its Signing secret (it starts whsec_).',
+    "Paste them here and Save. The keys are stored encrypted, written into this website's Coolify application and the website is redeployed, which takes a few minutes; the key is tested straight away. Leave a box blank to keep what is already set.",
+  ],
+  turnstile: [
+    'In the Cloudflare dashboard open Turnstile and choose the widget for this website (or add one for its domain).',
+    "Copy the Site key and the Secret key into the boxes here and Save. They are stored encrypted, written into this website's Coolify application and the website is redeployed, which takes a few minutes; the secret key is tested straight away.",
   ],
   network_folder: [
     'Use a user on the NAS or file server that may write to the folder (on a Synology: Control Panel, User & Group; give it Read/Write on the shared folder). A user just for this is best.',
@@ -83,7 +93,10 @@ export default function AdminConnectionForm({ connection, onSaved, onCancel }) {
   const url = `/api/admin/connections/${encodeURIComponent(connection.key)}`;
   const hasKeys = connection.fields.some((field) => field.secret) && connection.key !== 'email';
   const clearLabel = hasKeys ? 'Remove keys' : connection.key === 'email' ? 'Use the server settings' : 'Reset to defaults';
-  const clearQuestion = hasKeys ? `Remove every key for ${connection.name}?` : `Forget the settings saved here for ${connection.name}?`;
+  const websiteKeys = ['stripe', 'turnstile'].includes(connection.key);
+  const clearQuestion = websiteKeys
+    ? `Forget the ${connection.name} keys saved here? The website keeps the ones already in Coolify.`
+    : hasKeys ? `Remove every key for ${connection.name}?` : `Forget the settings saved here for ${connection.name}?`;
 
   async function send(method, label, done) {
     setBusy(label);
@@ -99,7 +112,8 @@ export default function AdminConnectionForm({ connection, onSaved, onCancel }) {
         setError(data.error || data.detail || 'That did not save.');
         return;
       }
-      onSaved(done);
+      // Stripe and Turnstile: the backend says whether the key reached the website and how its test went.
+      onSaved(data.message || done, data.sent_to_website !== false);
     } catch {
       setError('That did not save. Check your connection and try again.');
     } finally {
