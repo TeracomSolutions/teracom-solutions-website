@@ -1,18 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 import { formatDate, formatDateTime } from '@/lib/adminFormat';
 
-// System > Platform rules (api/staff_platform_rules.py in the backend): what Vercel has switched on right now, read
+// System > Platform rules (api/staff_platform_rules.py in the backend): the website's hosting in Coolify right now, read
 // live, then every setting made on purpose to keep the website safe and cheap to run, with why and where it is changed.
-
-function days(n) {
-  if (n === null || n === undefined) return 'not set';
-  if (n === 7) return '1 week';
-  return n === 1 ? '1 day' : `${n} days`;
-}
 
 function setOn(value) {
   if (!value) return '';
@@ -22,51 +16,29 @@ function setOn(value) {
 function Live({ live }) {
   if (!live) return null;
   if (!live.ok) return <p className="form-note-banner" role="status">{live.error}</p>;
-  const fw = live.firewall;
-  const r = live.retention || {};
+  const latest = live.latest;
   return (
     <div className="rules-live">
       <section className="rules-card">
-        <h3>Firewall rules {fw ? <span className={fw.enabled ? 'rules-pill is-on' : 'rules-pill'}>{fw.enabled ? 'Firewall on' : 'Firewall off'}</span> : null}</h3>
-        {fw ? (
-          <>
-            {fw.rules.length ? (
-              <ul className="rules-list">
-                {fw.rules.map((rule) => (
-                  <li key={rule.name}>
-                    <strong>{rule.action}</strong>{' '}{rule.name}
-                    {!rule.active ? <span className="rules-pill">Switched off</span> : null}
-                    <div className="admin-muted">When {rule.when.join(', or ')}.</div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="admin-muted">No custom firewall rules.</p>}
-            {fw.blocked_addresses.length ? (
-              <>
-                <h4>Blocked addresses</h4>
-                <ul className="rules-list">
-                  {fw.blocked_addresses.map((ip) => <li key={ip.address}>{ip.address}{ip.note ? ` · ${ip.note}` : ''}</li>)}
-                </ul>
-              </>
-            ) : <p className="admin-muted">No single addresses are blocked.</p>}
-            {fw.changed_at ? <p className="admin-muted">Last changed in Vercel {formatDateTime(fw.changed_at)}.</p> : null}
-          </>
-        ) : <p className="admin-muted">{live.firewall_error}</p>}
-        {live.firewall_link ? (
-          <a className="btn btn-secondary btn-sm" href={live.firewall_link} target="_blank" rel="noopener noreferrer">
-            Open in Vercel <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        ) : null}
+        <h3>Website application {live.status ? <span className={String(live.status).startsWith('running') ? 'rules-pill is-on' : 'rules-pill'}>{live.status}</span> : null}</h3>
+        <dl className="rules-facts">
+          <div><dt>Hosting</dt><dd>{live.hosting} ({live.app})</dd></div>
+          <div><dt>Serves</dt><dd>{(live.domains || []).join(', ') || 'no domain'}</dd></div>
+          <div><dt>Builds</dt><dd>{live.repository} {live.branch ? `(${live.branch})` : ''}</dd></div>
+          <div><dt>Commit in the build</dt><dd>{live.source_commit_in_build ? 'Yes' : 'No (Advanced > Source commit availability)'}</dd></div>
+        </dl>
+        {live.ours_error ? <p className="form-error" role="alert">{live.ours_error}</p> : null}
       </section>
       <section className="rules-card">
-        <h3>How long deployments are kept</h3>
-        <dl className="rules-facts">
-          <div><dt>Production</dt><dd>{days(r.production_days)}</dd></div>
-          <div><dt>Previews</dt><dd>{days(r.preview_days)}</dd></div>
-          <div><dt>Failed</dt><dd>{days(r.errored_days)}</dd></div>
-          <div><dt>Cancelled</dt><dd>{days(r.canceled_days)}</dd></div>
-          {r.keep_latest ? <div><dt>Always kept</dt><dd>the latest {r.keep_latest}</dd></div> : null}
-        </dl>
+        <h3>Latest deployment</h3>
+        {latest ? (
+          <dl className="rules-facts">
+            <div><dt>State</dt><dd>{latest.status}</dd></div>
+            <div><dt>Commit</dt><dd>{latest.commit || 'not known'}</dd></div>
+            {latest.finished_at ? <div><dt>Finished</dt><dd>{formatDateTime(latest.finished_at)}</dd></div> : null}
+            {latest.message ? <div><dt>Change</dt><dd>{latest.message}</dd></div> : null}
+          </dl>
+        ) : <p className="admin-muted">No deployments yet.</p>}
       </section>
     </div>
   );
@@ -101,7 +73,7 @@ function EditForm({ kind, item, groups, onSave, onCancel, saving }) {
             : <input value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />}
         </label>
       ))}
-      <p className="admin-muted reg-wide">Changing the wording here updates the record only. The setting itself (in Vercel, the code or a timetable) is changed where it says.</p>
+      <p className="admin-muted reg-wide">Changing the wording here updates the record only. The setting itself (in Coolify, Cloudflare, the code or a timetable) is changed where it says.</p>
       <div className="reg-actions reg-wide">
         <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>Cancel</button>
@@ -311,7 +283,7 @@ export default function AdminPlatformRules() {
       {tab === 'check' ? <SiteCheck check={check} checking={checking} onCheck={checkNow} /> : null}
       {tab === 'rules' ? <>
       <div className="rules-head">
-        <h2>Switched on in Vercel now</h2>
+        <h2>Website hosting (Coolify) now</h2>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => load(true)} disabled={busy}>
           <RefreshCw size={14} aria-hidden="true" /> {busy ? 'Reading…' : 'Read again'}
         </button>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicOrigin } from '@/lib/publicUrl';
 
 import { withAdminSession } from '@/lib/adminApi';
 import { growthCall } from '@/lib/api/adminGrowth';
@@ -8,7 +9,8 @@ import { growthCall } from '@/lib/api/adminGrowth';
 // sign-in on the backend, then returns to Scout, Growth tools.
 export const GET = withAdminSession(async ({ req, token }) => {
   const url = new URL(req.url);
-  const back = new URL('/admin/scout?tab=growth', url.origin);
+  const origin = publicOrigin(req);
+  const back = new URL('/admin/scout?tab=growth', origin);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   if (!code || !state) {
@@ -17,7 +19,7 @@ export const GET = withAdminSession(async ({ req, token }) => {
   }
   try {
     await growthCall(token, 'POST', 'business_profile/exchange', {
-      body: { code, state, redirect_uri: `${url.origin}/api/admin/growth/google/callback` },
+      body: { code, state, redirect_uri: `${origin}/api/admin/growth/google/callback` },
     });
     back.searchParams.set('google', 'connected');
   } catch (err) {

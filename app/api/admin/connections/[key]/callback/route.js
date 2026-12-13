@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicUrl } from '@/lib/publicUrl';
 
 import { adminSessionToken } from '@/lib/adminApi';
 import { finishAccountingConnect } from '@/lib/api/adminConnections';
@@ -10,7 +11,7 @@ import { CONNECT_KEYS, CONNECT_NAMES } from '@/lib/accountingPlatforms';
 // ?realmId= from QuickBooks (the company) and ?businessId= from MYOB (the company file), or ?error= when access
 // was refused. The backend checks the state and swaps the code for the lasting token.
 function back(req, key, outcome, reason) {
-  const url = new URL('/admin/connections', req.url);
+  const url = publicUrl('/admin/connections', req);
   url.searchParams.set(key, outcome);
   if (reason) url.searchParams.set('reason', reason.slice(0, 200));
   return NextResponse.redirect(url);
@@ -20,7 +21,7 @@ export async function GET(req, ctx) {
   const { key } = await ctx.params;
   if (!CONNECT_KEYS.includes(key)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const token = await adminSessionToken();
-  if (!token) return NextResponse.redirect(new URL('/admin/login', req.url));
+  if (!token) return NextResponse.redirect(publicUrl('/admin/login', req));
 
   const name = CONNECT_NAMES[key];
   const query = new URL(req.url).searchParams;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicUrl } from '@/lib/publicUrl';
 
 import { adminSessionToken } from '@/lib/adminApi';
 import { finishZohoConnect } from '@/lib/api/adminConnections';
@@ -8,7 +9,7 @@ import { finishZohoConnect } from '@/lib/api/adminConnections';
 // enter in the Zoho API Console. The backend checks the state and swaps
 // the code for the lasting token; the browser lands back on the page.
 function back(req, outcome, reason) {
-  const url = new URL('/admin/connections', req.url);
+  const url = publicUrl('/admin/connections', req);
   url.searchParams.set('zoho', outcome);
   if (reason) url.searchParams.set('reason', reason.slice(0, 200));
   return NextResponse.redirect(url);
@@ -16,7 +17,7 @@ function back(req, outcome, reason) {
 
 export async function GET(req) {
   const token = await adminSessionToken();
-  if (!token) return NextResponse.redirect(new URL('/admin/login', req.url));
+  if (!token) return NextResponse.redirect(publicUrl('/admin/login', req));
 
   const query = new URL(req.url).searchParams;
   if (query.get('error')) return back(req, 'failed', 'Zoho access was not approved.');

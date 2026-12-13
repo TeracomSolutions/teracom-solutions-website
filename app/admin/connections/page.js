@@ -16,6 +16,7 @@ import { fetchTime, fetchZones } from '@/lib/api/adminTime';
 import { fetchZohoFlow } from '@/lib/api/adminZohoFlow';
 import { listSocialAccounts } from '@/lib/api/adminSocial';
 import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { joinWebsiteConnections } from '@/lib/storedConnectionResults';
 import { websiteConnectionsFor } from '@/lib/websiteConnections';
 
 export const metadata = {
@@ -34,7 +35,7 @@ export default async function AdminConnectionsPage({ searchParams }) {
   let connections = null;
   let loadError = '';
   try {
-    connections = [...(await listConnections(token)), ...(await websiteConnectionsFor(token))];
+    connections = joinWebsiteConnections(await listConnections(token), await websiteConnectionsFor(token));
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
     loadError = 'Unable to load the connections from the backend.';
@@ -99,11 +100,11 @@ export default async function AdminConnectionsPage({ searchParams }) {
             <li><strong>Not set up</strong> and <strong>Not checked yet</strong>: no key yet, or press Test. Stripe and Cloudflare Turnstile are checked again by themselves when their last check is more than a day old.</li>
           </ul>
           <h4>Edit</h4>
-          <p>Every card has an Edit button. Zoho Books, Cloudflare, Vercel and Email sending open their settings here; the website server, database, website and backend API cards set when they turn amber or red; a watched server or PC can be renamed or given a new check-in interval. Freight carriers and supplier feeds open their own pages, and Stripe, Turnstile and this deployment open their Vercel settings.</p>
+          <p>Every card has an Edit button. Zoho Books, Cloudflare, Coolify, Stripe, Cloudflare Turnstile and Email sending open their settings here; the website server, database, website and backend API cards set when they turn amber or red; a watched server or PC can be renamed or given a new check-in interval. Freight carriers and supplier feeds open their own pages. This deployment has no Edit: it shows which commit Coolify is running.</p>
           <h4>Accounting platform</h4>
           <p>Choose the accounting platform the business uses at the top of the Services tab: Zoho Books, Xero, MYOB Business or QuickBooks Online. Only that platform&apos;s card is shown under Accounts and payments. Each card has a <strong>Help</strong> button with the steps to create the app on the platform&apos;s developer site, the Redirect URI to enter there, then <strong>Edit</strong> to paste the keys and <strong>Connect</strong> to sign in. The Zoho order flow card shows only when Zoho Books is chosen.</p>
           <h4>Keys</h4>
-          <p>Zoho Books, Cloudflare and Vercel keys are entered here with <strong>Edit</strong>; they are stored encrypted and never shown again, only their last four characters. Other connections link to the page that holds their keys. Stripe and Turnstile keys live in the website&apos;s Vercel settings.</p>
+          <p>Zoho Books, Cloudflare, Coolify, Stripe and Turnstile keys are entered here with <strong>Edit</strong>; they are stored encrypted and never shown again, only their last four characters. Other connections link to the page that holds their keys. A saved Stripe or Turnstile key is also written into this website&apos;s Coolify application, the website is redeployed (a few minutes) and the key is tested; the message after Save says how that went.</p>
           <h4>Voice</h4>
           <p>The voice Tera and the Assistant speak with. The card shows whether visitors hear the voice built into their own browser (free, but it differs by device and can sound robotic) or a natural Australian voice from Microsoft Azure Speech. <strong>Edit</strong> sets the voice engine, the Azure key and region, which Azure voice, the speaking speed and a monthly limit on characters; after that limit, or if Azure does not answer, visitors hear their browser voice instead. <strong>Hear it</strong> speaks a sample the way visitors will hear it and says which voice answered.</p>
           <h4>Social</h4>

@@ -169,7 +169,7 @@ const AREAS = [
   {
     href: '/admin/connections',
     title: 'Connections',
-    text: 'Zoho Books, Cloudflare, Vercel, Stripe and every other outside service, plus our servers and PCs: is each one working, and its keys.',
+    text: 'Zoho Books, Cloudflare, Coolify, Stripe and every other outside service, plus our servers and PCs: is each one working, and its keys.',
     icon: Activity,
     hue: '#84cc16',
   },
@@ -183,7 +183,7 @@ const AREAS = [
   {
     href: '/admin/platform-rules',
     title: 'Platform rules',
-    text: 'Every rule and setting that keeps the website safe and cheap to run: firewall blocks, Vercel set-up and caching, with why and where each is changed.',
+    text: 'Every rule and setting that keeps the website safe and cheap to run: the website\'s hosting in Coolify, caching, with why and where each is changed.',
     icon: ListChecks,
     hue: '#64748b',
   },

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicUrl } from '@/lib/publicUrl';
 
 import { adminSessionToken } from '@/lib/adminApi';
 import { marketplaceCall } from '@/lib/api/adminMarketplace';
@@ -8,7 +9,7 @@ import { marketplaceCall } from '@/lib/api/adminMarketplace';
 // enter in the AliExpress partner console. The backend checks the state and
 // swaps the code for the lasting token; the browser lands back on the page.
 function back(req, outcome, reason) {
-  const url = new URL('/admin/marketplace', req.url);
+  const url = publicUrl('/admin/marketplace', req);
   url.searchParams.set(outcome, outcome === 'connected' ? 'aliexpress' : '1');
   if (reason) url.searchParams.set('reason', reason.slice(0, 200));
   return NextResponse.redirect(url);
@@ -16,7 +17,7 @@ function back(req, outcome, reason) {
 
 export async function GET(req) {
   const token = await adminSessionToken();
-  if (!token) return NextResponse.redirect(new URL('/admin/login', req.url));
+  if (!token) return NextResponse.redirect(publicUrl('/admin/login', req));
 
   const query = new URL(req.url).searchParams;
   if (query.get('error')) return back(req, 'failed', 'AliExpress sign-in was not approved.');

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicUrl } from '@/lib/publicUrl';
 
 import { adminSessionToken } from '@/lib/adminApi';
 import { snapchatExchange } from '@/lib/api/adminSocial';
@@ -7,7 +8,7 @@ import { snapchatExchange } from '@/lib/api/adminSocial';
 // refused). This is the Redirect URI to enter on the Snap OAuth app. The backend checks the state and
 // swaps the code for the lasting refresh token; the browser lands back on Connections > Social.
 function back(req, outcome, reason) {
-  const url = new URL('/admin/connections', req.url);
+  const url = publicUrl('/admin/connections', req);
   url.searchParams.set('snapchat', outcome);
   if (reason) url.searchParams.set('reason', reason.slice(0, 200));
   url.hash = 'social';
@@ -16,7 +17,7 @@ function back(req, outcome, reason) {
 
 export async function GET(req) {
   const token = await adminSessionToken();
-  if (!token) return NextResponse.redirect(new URL('/admin/login', req.url));
+  if (!token) return NextResponse.redirect(publicUrl('/admin/login', req));
 
   const query = new URL(req.url).searchParams;
   if (query.get('error')) return back(req, 'failed', query.get('error_description') || 'The Snapchat sign-in was not approved.');

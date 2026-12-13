@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { publicUrl } from '@/lib/publicUrl';
 
 import { adminSessionToken } from '@/lib/adminApi';
 import { ApiError, backendFetch } from '@/lib/api/client';
@@ -25,13 +26,13 @@ export async function GET(req, { params }) {
   const store = await cookies();
   const customer = store.get(CUSTOMER_ACCESS_TOKEN_COOKIE)?.value || '';
   const staff = customer ? '' : await adminSessionToken();
-  if (!customer && !staff) return noStore(NextResponse.redirect(new URL(`/account/signup?next=${back}`, req.url), 302));
+  if (!customer && !staff) return noStore(NextResponse.redirect(publicUrl(`/account/signup?next=${back}`, req), 302));
   try {
     const data = await backendFetch(`/resources/${id}/link/${customer ? 'customer' : 'staff'}`, { token: customer || staff });
     return noStore(NextResponse.redirect(data.url, 302));
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
-      return noStore(NextResponse.redirect(new URL(`/account/login?next=${back}`, req.url), 302));
+      return noStore(NextResponse.redirect(publicUrl(`/account/login?next=${back}`, req), 302));
     }
     if (err instanceof ApiError && err.status === 404) {
       return noStore(NextResponse.json({ error: 'That document is no longer available.' }, { status: 404 }));

@@ -105,9 +105,9 @@ export default function AdminConnections({ initial, notice, platform = '' }) {
     }
   }
 
-  function saved(text) {
+  function saved(text, ok = true) {
     setEditing('');
-    setMessage({ ok: true, text });
+    setMessage({ ok, text });
     reload();
   }
 
@@ -168,7 +168,7 @@ export default function AdminConnections({ initial, notice, platform = '' }) {
                     </button>
                   ) : null}
                   {item.manage_href && item.manage_href.startsWith('https://') ? (
-                    <a className="btn btn-secondary btn-sm" href={item.manage_href} target="_blank" rel="noopener noreferrer">Edit in Vercel</a>
+                    <a className="btn btn-secondary btn-sm" href={item.manage_href} target="_blank" rel="noopener noreferrer">Open its settings</a>
                   ) : null}
                   {item.manage_href && item.manage_href.startsWith('/') ? (
                     <Link className="btn btn-secondary btn-sm" href={item.manage_href}>{pageButton(item.manage_href)}</Link>

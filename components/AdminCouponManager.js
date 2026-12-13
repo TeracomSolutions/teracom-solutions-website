@@ -11,7 +11,7 @@ import { BadgePercent, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 // optional fields is how someone accidentally creates a code with no expiry
 // and no limit.
 
-import { COUPON_IN_USE_REASON, canDeleteCoupon, couponToForm, couponPatch, deleteConfirmText } from '@/lib/couponEdit';
+import { COUPON_IN_USE, couponCanDelete, couponPatch, couponToForm, deleteConfirmText } from '@/lib/couponEdit';
 
 const BLANK = {
   code: '',
@@ -35,6 +35,39 @@ function dollarsToCents(value) {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
 }
 
+// "Show only active coupons" is remembered in this browser only.
+const ONLY_ACTIVE_KEY = 'admin-coupons-only-active';
+
+// Active means a customer could use it right now: switched on, not past its
+// expiry, and not used up when it has a limit. Kept free of imports so the
+// test can run it straight from this file.
+function couponIsActive(coupon, now = Date.now()) {
+  if (!coupon || !coupon.active) return false;
+  if (coupon.expires_at) {
+    const ends = new Date(coupon.expires_at).getTime();
+    if (Number.isFinite(ends) && ends <= now) return false;
+  }
+  const limit = Number(coupon.max_redemptions);
+  if (limit > 0 && Number(coupon.redemptions || 0) >= limit) return false;
+  return true;
+}
+
+function readOnlyActive() {
+  try {
+    return window.localStorage.getItem(ONLY_ACTIVE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function saveOnlyActive(value) {
+  try {
+    window.localStorage.setItem(ONLY_ACTIVE_KEY, value ? 'true' : 'false');
+  } catch {
+    // Storage blocked: the tick box still works, it just starts ticked next time.
+  }
+}
+
 export default function AdminCouponManager({ initialCoupons = [] }) {
   const [coupons, setCoupons] = useState(initialCoupons);
   const [form, setForm] = useState(BLANK);
@@ -42,7 +75,22 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(null);
+  // Ticked on the server and first paint; the saved choice is read after
+  // mount so the page matches what the server sent.
+  const [onlyActive, setOnlyActive] = useState(true);
   const formRef = useRef(null);
+
+  useEffect(() => {
+    setOnlyActive(readOnlyActive());
+  }, []);
+
+  function changeOnlyActive(event) {
+    setOnlyActive(event.target.checked);
+    saveOnlyActive(event.target.checked);
+  }
+
+  const shown = onlyActive ? coupons.filter((c) => couponIsActive(c)) : coupons;
+  const hiddenCount = coupons.length - shown.length;
 
   const set = (field) => (event) => setForm((f) => ({ ...f, [field]: event.target.value }));
 
@@ -205,25 +253,23 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
     }
   }
 
-  // Only a code never used on an order can go; the route and the backend
-  // both refuse a used one, so order history stays whole.
+  // Only a code never used on an order can go; the route refuses a used one too.
   async function remove(coupon) {
-    if (!canDeleteCoupon(coupon)) return;
-    if (!window.confirm(deleteConfirmText(coupon))) return;
     setError('');
     setNotice('');
+    if (!couponCanDelete(coupon)) {
+      setError(COUPON_IN_USE);
+      return;
+    }
+    if (!window.confirm(deleteConfirmText(coupon))) return;
     try {
       const res = await fetch(`/api/admin/coupons?code=${encodeURIComponent(coupon.code)}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         setError(data.error || 'Could not delete that code.');
-        refresh();
         return;
       }
-      if (editing?.code === coupon.code) {
-        setEditing(null);
-        setForm(BLANK);
-      }
+      if (editing?.code === coupon.code) cancelEdit();
       setCoupons((list) => list.filter((c) => c.code !== coupon.code));
       setNotice(`${coupon.code} deleted.`);
       refresh();
@@ -378,12 +424,21 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
       )}
       </form>
 
+      <label className="marketing-check coupon-admin-only-active">
+        <input type="checkbox" checked={onlyActive} onChange={changeOnlyActive} /> Show only active coupons
+      </label>
+      {onlyActive && hiddenCount > 0 ? (
+        <p className="form-note" role="status">{hiddenCount} not active, hidden</p>
+      ) : null}
+
       <h2 className="coupon-admin-list-heading">
         <BadgePercent size={18} strokeWidth={2} aria-hidden="true" /> Existing codes
       </h2>
 
       {coupons.length === 0 ? (
         <p className="form-note">No codes yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="form-note">No active codes. Untick Show only active coupons to see every code.</p>
       ) : (
         <div className="coupon-admin-table-wrap">
           <table className="coupon-admin-table">
@@ -398,7 +453,7 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
               </tr>
             </thead>
             <tbody>
-              {coupons.map((c) => (
+              {shown.map((c) => (
                 <tr key={c.id} className={c.active ? '' : 'coupon-admin-off'}>
                   <td>
                     <strong>{c.code}</strong>
@@ -431,16 +486,23 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
                         </>
                       )}
                     </button>
-                    {canDeleteCoupon(c) ? (
-                      <button type="button" className="btn btn-secondary coupon-admin-toggle coupon-admin-delete" onClick={() => remove(c)}>
+                    {couponCanDelete(c) ? (
+                      <button type="button" className="btn btn-secondary coupon-admin-toggle" onClick={() => remove(c)}>
                         <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" /> Delete
                       </button>
                     ) : (
                       <>
-                        <button type="button" className="btn btn-secondary coupon-admin-toggle" disabled aria-describedby={`coupon-keep-${c.id}`} title={COUPON_IN_USE_REASON}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary coupon-admin-toggle"
+                          disabled
+                          title={COUPON_IN_USE}
+                          aria-describedby={`coupon-keep-${c.code}`}
+                        >
                           <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" /> Delete
                         </button>
-                        <small id={`coupon-keep-${c.id}`} className="coupon-admin-delete-reason">{COUPON_IN_USE_REASON}</small>
+                        <br />
+                        <small id={`coupon-keep-${c.code}`}>{COUPON_IN_USE}</small>
                       </>
                     )}
                   </td>
