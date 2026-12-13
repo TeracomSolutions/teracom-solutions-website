@@ -73,7 +73,6 @@ export async function GET() {
     googleAnalytics: Boolean(GA_MEASUREMENT_ID),
     searchConsoleVerification: Boolean(GOOGLE_SITE_VERIFICATION),
     stripe: Boolean(process.env.STRIPE_SECRET_KEY),
-    zoho: Boolean(process.env.ZOHO_REFRESH_TOKEN && process.env.ZOHO_ORGANIZATION_ID),
   };
 
   const body = {
@@ -98,7 +97,7 @@ export async function GET() {
       googleSearchConsole: { verificationTagPresent: checks.searchConsoleVerification, sitemap: `${SITE_ORIGIN}/sitemap.xml` },
       googleBusinessProfile: { url: BUSINESS.googleBusinessUrl || null },
       stripe: { configured: checks.stripe, powers: 'Store checkout' },
-      zoho: { configured: checks.zoho, powers: 'Invoices and contacts after a store order' },
+      zoho: { heldBy: 'backend', powers: 'Invoices and contacts after a store order (the backend order flow)' },
       askTera: { enabled: true, signedInCustomersOnly: true },
     },
     content: {
