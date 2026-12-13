@@ -10,8 +10,8 @@ import AdminSocialAccounts from '@/components/AdminSocialAccounts';
 import AdminTabs from '@/components/AdminTabs';
 import AdminTimeZone from '@/components/AdminTimeZone';
 import AdminZohoFlow from '@/components/AdminZohoFlow';
-import { fetchAccountingPlatform, listConnections } from '@/lib/api/adminConnections';
-import { PLATFORM_NAMES, connectNotice } from '@/lib/accountingPlatforms';
+import { fetchAccountingPlatform, fetchAccountingSummary, listConnections } from '@/lib/api/adminConnections';
+import { PLATFORM_NAMES, capabilityRows, connectNotice, expiryText, expiryTone, orderFlowNote } from '@/lib/accountingPlatforms';
 import { fetchTime, fetchZones } from '@/lib/api/adminTime';
 import { fetchZohoFlow } from '@/lib/api/adminZohoFlow';
 import { listSocialAccounts } from '@/lib/api/adminSocial';
@@ -27,6 +27,51 @@ const ZOHO_NOTICES = {
   connected: 'Zoho Books is connected.',
   failed: 'Zoho Books did not connect.',
 };
+
+const EXPIRY_COLOURS = { warn: '#ffd75e', bad: '#ff8a8a' };
+
+// What the chosen accounting package can do, whether orders go to it yet, and when to reconnect
+// (GET /staff/connections/accounting). summary is null when the backend could not say.
+function AccountingCapabilities({ platform, summary }) {
+  const name = PLATFORM_NAMES[platform] || platform;
+  if (!summary) {
+    return (
+      <div className="admin-card">
+        <h2 className="admin-heading">What {name} can do</h2>
+        <p className="admin-muted">Could not load what {name} can do from the backend. Try again shortly.</p>
+      </div>
+    );
+  }
+  const flowNote = orderFlowNote(summary.built, name);
+  const expiry = expiryText(summary.refresh_expires_at);
+  const tone = expiryTone(summary.refresh_expires_at);
+  const notes = (Array.isArray(summary.notes) ? summary.notes : []).filter((note) => typeof note === 'string' && note);
+  return (
+    <div className="admin-card">
+      <h2 className="admin-heading">What {name} can do</h2>
+      <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0' }}>
+        {capabilityRows(summary.capabilities).map((row) => (
+          <li key={row.key} style={{ margin: '4px 0' }}>
+            {row.ok ? (
+              <><span aria-hidden="true" style={{ color: '#7ee29a' }}>✓</span> {row.label}<span className="visually-hidden">: available</span></>
+            ) : (
+              <><span aria-hidden="true" className="admin-muted">–</span> {row.label}: <span className="admin-muted">Not available in {name}</span></>
+            )}
+          </li>
+        ))}
+      </ul>
+      {notes.length ? (
+        <ul className="admin-muted" style={{ margin: '8px 0', paddingLeft: '18px' }}>
+          {notes.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      ) : null}
+      {expiry ? (
+        <p className={tone ? undefined : 'admin-muted'} style={tone ? { color: EXPIRY_COLOURS[tone], fontWeight: 700 } : undefined}>{expiry}</p>
+      ) : null}
+      {flowNote ? <p className="admin-muted">{flowNote}</p> : null}
+    </div>
+  );
+}
 
 export default async function AdminConnectionsPage({ searchParams }) {
   const token = await requireAdminToken();
@@ -54,6 +99,16 @@ export default async function AdminConnectionsPage({ searchParams }) {
     accounting = await fetchAccountingPlatform(token);
   } catch {
     accounting = { platform: '', choices: [] };
+  }
+
+  // What that package can do and when its sign-in expires; left null if the backend cannot say.
+  let accountingSummary = null;
+  if (accounting.platform) {
+    try {
+      accountingSummary = await fetchAccountingSummary(token);
+    } catch {
+      accountingSummary = null;
+    }
   }
 
   // The Social tab, loaded on its own so a failure there leaves the services tab working.
@@ -102,7 +157,7 @@ export default async function AdminConnectionsPage({ searchParams }) {
           <h4>Edit</h4>
           <p>Every card has an Edit button. Zoho Books, Cloudflare, Coolify, Stripe, Cloudflare Turnstile and Email sending open their settings here; the website server, database, website and backend API cards set when they turn amber or red; a watched server or PC can be renamed or given a new check-in interval. Freight carriers and supplier feeds open their own pages. This deployment has no Edit: it shows which commit Coolify is running.</p>
           <h4>Accounting platform</h4>
-          <p>Choose the accounting platform the business uses at the top of the Services tab: Zoho Books, Xero, MYOB Business or QuickBooks Online. Only that platform&apos;s card is shown under Accounts and payments. Each card has a <strong>Help</strong> button with the steps to create the app on the platform&apos;s developer site, the Redirect URI to enter there, then <strong>Edit</strong> to paste the keys and <strong>Connect</strong> to sign in. The Zoho order flow card shows only when Zoho Books is chosen.</p>
+          <p>Choose the accounting platform the business uses at the top of the Services tab: Zoho Books, Xero, MYOB Business or QuickBooks Online. Only that platform&apos;s card is shown under Accounts and payments. Every package gets the same <strong>Edit</strong>, encrypted keys, <strong>Test</strong>, a copy in the vault, and an alarm before the sign-in expires. Each card has a <strong>Help</strong> button with the steps to create the app on the platform&apos;s developer site, the Redirect URI to enter there, then <strong>Edit</strong> to paste the keys and <strong>Connect</strong> to sign in. The card below it shows what the package can do, what it cannot, and when to reconnect. The Zoho order flow card shows only when Zoho Books is chosen.</p>
           <h4>Keys</h4>
           <p>Zoho Books, Cloudflare, Coolify, Stripe and Turnstile keys are entered here with <strong>Edit</strong>; they are stored encrypted and never shown again, only their last four characters. Other connections link to the page that holds their keys. A saved Stripe or Turnstile key is also written into this website&apos;s Coolify application, the website is redeployed (a few minutes) and the key is tested; the message after Save says how that went.</p>
           <h4>Voice</h4>
@@ -130,12 +185,7 @@ export default async function AdminConnectionsPage({ searchParams }) {
                 <AdminAccountingPlatform initial={accounting} />
                 {loadError ? <p className="form-error" role="alert">{loadError}</p> : <AdminConnections initial={connections} notice={notice} platform={accounting.platform} />}
                 {accounting.platform === 'zoho_books' ? <AdminZohoFlow initial={zohoFlow} /> : null}
-                {accounting.platform && accounting.platform !== 'zoho_books' ? (
-                  <div className="admin-card">
-                    <h2 className="admin-heading">Order flow for {PLATFORM_NAMES[accounting.platform]}</h2>
-                    <p className="admin-muted">{PLATFORM_NAMES[accounting.platform]} connects and is checked here. Sending website orders to it (contacts, items, invoices, payments and purchase orders) is not built yet; today the order flow works with Zoho Books. Orders are still recorded in Sales &gt; Orders and emailed to sales.</p>
-                  </div>
-                ) : null}
+                {accounting.platform ? <AccountingCapabilities platform={accounting.platform} summary={accountingSummary} /> : null}
               </>
             ),
           },
