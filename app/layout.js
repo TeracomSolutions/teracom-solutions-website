@@ -95,7 +95,8 @@ export default function MarketingRootLayout({ children }) {
           <a className="skip-link" href="#main-content">
             Skip to main content
           </a>
-          {children}
+          {/* Teracom's own pages are still built in this copy (never served); they need the provider to build. */}
+          <CartProvider>{children}</CartProvider>
         </body>
       </html>
     );
