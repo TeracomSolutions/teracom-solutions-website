@@ -49,6 +49,15 @@ export function summarise(pages) {
   return { checked: pages.length, passed: count('passed'), failed: count('failed'), skipped: count('skipped') };
 }
 
+// The size of the whole night's list, per site, written into every shard's results. The shards share the
+// list out by position, so if two shards' jobList differ, one of them read a sitemap the other could not
+// and pages may have been missed or opened twice.
+export function jobCounts(jobs) {
+  const bySite = {};
+  for (const job of jobs) bySite[job.site] = (bySite[job.site] || 0) + 1;
+  return { total: jobs.length, bySite };
+}
+
 async function fetchText(url) {
   const answer = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(PAGE_TIMEOUT_MS) });
   if (!answer.ok) throw new Error(`${url} answered ${answer.status}`);
@@ -160,8 +169,9 @@ export async function main() {
   const seed = startedAt.slice(0, 10);
   const { jobs, problems } = await buildJobs(seed);
   const mine = pickShard(jobs, shard);
-  // Sitemap problems are reported once, by the first shard.
-  const pages = shard.index === 1 ? [...problems] : [];
+  // Every shard reads the sitemaps itself, so every shard reports a sitemap it could not read: if only one
+  // shard missed it, its share of the list differs from the others, and that shard's results say why.
+  const pages = [...problems];
 
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch();
@@ -189,7 +199,7 @@ export async function main() {
     await browser.close();
   }
 
-  const result = { shard: shard.index, total: shard.total, startedAt, finishedAt: new Date().toISOString(), seed, summary: summarise(pages), pages };
+  const result = { shard: shard.index, total: shard.total, startedAt, finishedAt: new Date().toISOString(), seed, jobList: jobCounts(jobs), summary: summarise(pages), pages };
   fs.mkdirSync(RESULTS_DIR, { recursive: true });
   fs.writeFileSync(resultsFile(shard.index), JSON.stringify(result, null, 2) + '\n');
   const { checked, passed, failed, skipped } = result.summary;
