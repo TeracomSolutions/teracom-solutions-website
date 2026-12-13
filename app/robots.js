@@ -1,4 +1,6 @@
 import { absoluteUrl, SITE_ORIGIN } from '@/lib/seo';
+import { STOREFRONT } from '@/lib/storefront';
+import { robots as lunevaRobots } from '@/lib/storefronts/luneva';
 
 // Served at /robots.txt via Next's App Router convention.
 //
@@ -29,6 +31,7 @@ const disallow = [
 ];
 
 export default function robots() {
+  if (STOREFRONT) return lunevaRobots(SITE_ORIGIN);
   return {
     rules: [
       {

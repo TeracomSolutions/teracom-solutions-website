@@ -29,3 +29,17 @@ test('a page with no stylesheet fails the check', async ({ page }) => {
   const problems = await layoutProblems(page);
   expect(problems).toContain('the page shows browser default styling');
 });
+
+// Teracom's site is unchanged by the Luneva storefront (13 December 2026): its home page keeps the Teracom
+// header and none of the shop, and the shop's internal addresses are not found.
+if (!process.env.E2E_STOREFRONT) {
+  test("Teracom's pages carry no storefront", async ({ page }) => {
+    await page.goto('/', { waitUntil: 'load' });
+    await expect(page.locator('.luneva-site')).toHaveCount(0);
+    await expect(page).toHaveTitle(/Teracom/);
+    const hidden = await page.goto('/storefront/luneva/shop');
+    expect(hidden && hidden.status()).toBe(404);
+    const photo = await page.request.get('/storefronts/luneva/images/luneva-rock-oat.jpg');
+    expect(photo.status()).toBe(404);
+  });
+}

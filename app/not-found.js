@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Compass, LifeBuoy, Search, ShoppingBag, Wrench } from 'lucide-react';
 import TeraPose from '@/components/TeraPose';
 import { BRAND } from '@/lib/brand';
+import { STOREFRONT } from '@/lib/storefront';
 
 const POPULAR = [
   { label: 'What we do', href: '/services' },
@@ -13,6 +14,8 @@ const POPULAR = [
 ];
 
 export default function NotFound() {
+  // A storefront copy shows its own not-found page (app/storefront/<name>/not-found.js); this one carries nothing of Teracom's.
+  if (STOREFRONT) return <main id="main-content"><h1>Page not found.</h1></main>;
   if (BRAND.custom) {
     return (
       <main id="main-content" className="cart-page">
