@@ -25,6 +25,13 @@ export default function AdminSalesTabs() {
         Sales
       </Link>
       <Link
+        href="/admin/sales/returns"
+        className={isAreaActive({ href: '/admin/sales/returns' }, pathname) ? 'admin-tab active' : 'admin-tab'}
+        aria-current={isAreaActive({ href: '/admin/sales/returns' }, pathname) ? 'page' : undefined}
+      >
+        Returns
+      </Link>
+      <Link
         href="/admin/sales/research"
         className={isAreaActive({ href: '/admin/sales/research' }, pathname) ? 'admin-tab active' : 'admin-tab'}
         aria-current={isAreaActive({ href: '/admin/sales/research' }, pathname) ? 'page' : undefined}

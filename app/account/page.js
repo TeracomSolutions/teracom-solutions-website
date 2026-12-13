@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api/client';
 import AuthShell from '@/components/AuthShell';
 import CustomerOrders from '@/components/CustomerOrders';
 import EmailPreferences from '@/components/EmailPreferences';
-import { fetchMyOrders } from '@/lib/api/customerOrders';
+import { fetchMyOrders, fetchMyReturns } from '@/lib/api/customerOrders';
 import { BadgePercent, CircleUserRound, ReceiptText, ShoppingCart } from 'lucide-react';
 
 export default async function CustomerAccountPage() {
@@ -32,11 +32,17 @@ export default async function CustomerAccountPage() {
   // Their orders and where each is up to, loaded on their own so a failure leaves the rest of the page working.
   let orders = [];
   let ordersError = false;
+  let returns = [];
   if (customer) {
     try {
       orders = (await fetchMyOrders(token)).orders || [];
     } catch {
       ordersError = true;
+    }
+    try {
+      returns = (await fetchMyReturns(token)).returns || [];
+    } catch {
+      returns = [];
     }
   }
 
@@ -57,7 +63,7 @@ export default async function CustomerAccountPage() {
               <p className="lead">Welcome, {customer.email}!</p>
               <p>Your account was created on {new Date(customer.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
 
-              <CustomerOrders orders={orders} error={ordersError} />
+              <CustomerOrders orders={orders} error={ordersError} returns={returns} />
 
               <EmailPreferences customer={customer} />
 

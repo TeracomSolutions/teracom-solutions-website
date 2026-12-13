@@ -56,7 +56,8 @@ export default async function AdminOrderPage({ params }) {
   return (
     <AdminShell>
       <p className="admin-muted">
-        <Link href="/admin/orders" className="admin-link">&larr; Orders</Link>
+        <Link href="/admin/orders" className="admin-link">&larr; Orders</Link>{' '}
+        <Link href={`/admin/sales/returns?order=${orderId}`} className="admin-link">Start a return</Link>
       </p>
       <h1 className="admin-heading">
         Order <span className="admin-muted">{orderId.substring(0, 12)}</span>
