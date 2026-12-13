@@ -10,6 +10,7 @@ import AdminTabs from '@/components/AdminTabs';
 import Link from 'next/link';
 import { listCustomers } from '@/lib/api/adminCustomers';
 import { getCadence, listSocialAccounts, listSocialUpdates } from '@/lib/api/adminSocial';
+import { connectOutcome } from '@/lib/socialFormat';
 import { listSpecials } from '@/lib/api/adminSpecials';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { specialPostDraft, specialsEmailDraft } from '@/lib/specials';
@@ -24,6 +25,8 @@ export default async function AdminSocialPage(props) {
   const searchParams = await props.searchParams;
   const specialId = typeof searchParams?.special === 'string' ? searchParams.special : '';
   const specialsEmail = searchParams?.specials === 'email';
+  // Back from Connect to X: ?x=connected, or ?x_error=<reason> when nothing was saved.
+  const xOutcome = connectOutcome('x', 'X', searchParams);
 
   let accounts = [];
   let updates = [];
@@ -106,6 +109,11 @@ export default async function AdminSocialPage(props) {
       </h1>
       <p className="lead">The social networks we post to, the updates sent to them and to our customers, and the customer list.</p>
       <p className="admin-muted">The accounts and their credentials are under <Link href="/admin/connections#social">Connections &gt; Social</Link>.</p>
+      {xOutcome ? (
+        xOutcome.ok
+          ? <p className="form-note-banner" role="status">{xOutcome.text}</p>
+          : <p className="form-error" role="alert">{xOutcome.text} <Link href="/admin/connections#social">Open the X card</Link> to try again.</p>
+      ) : null}
 
       <AdminTabs
         ariaLabel="Social sections"

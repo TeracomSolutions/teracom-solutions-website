@@ -3,12 +3,19 @@
 import { useState } from 'react';
 
 import ConnectionInstructions from '@/components/ConnectionInstructions';
+import { emailFieldLabel, emailMethodLabel, visibleFields } from '@/lib/emailSending';
 
 // The settings for one connection the console keeps itself: the Zoho
 // Books, Cloudflare, Coolify, Stripe, Turnstile and email keys, and the warning levels of the
 // backend's own checks. Saved keys are never sent back: a blank secret box
 // keeps the saved one. The steps and their sources are in lib/connectionInstructions.js.
+// Email sending shows the mail server boxes or the Microsoft 365 (Graph) boxes, by its Method (lib/emailSending.js).
 const OPTION_LABELS = { true: 'Yes', false: 'No' };
+
+function optionLabel(connectionKey, field, option) {
+  if (connectionKey === 'email' && field.name === 'method') return emailMethodLabel(option);
+  return OPTION_LABELS[option] || option;
+}
 
 // Settings that belong to this console, not to an outside provider: a short reminder, not set-up steps.
 const TIPS = {
@@ -19,9 +26,14 @@ const TIPS = {
 };
 
 export default function AdminConnectionForm({ connection, onSaved, onCancel }) {
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(connection.fields.map((field) => [field.name, field.secret ? '' : field.value || ''])),
-  );
+  const [values, setValues] = useState(() => {
+    const start = Object.fromEntries(connection.fields.map((field) => [field.name, field.secret ? '' : field.value || '']));
+    // Nothing saved yet means the mail server, as the backend does.
+    if (connection.key === 'email' && 'method' in start && !start.method) start.method = 'smtp';
+    return start;
+  });
+  const shownFields = visibleFields(connection.key, connection.fields, values);
+  const instructionsPart = connection.key === 'email' ? (values.method === 'm365_graph' ? 'graph' : 'main') : 'all';
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -63,7 +75,7 @@ export default function AdminConnectionForm({ connection, onSaved, onCancel }) {
 
   return (
     <form className="admin-form connection-form" onSubmit={submit}>
-      <ConnectionInstructions connectionKey={connection.key} listClass="connection-steps" />
+      <ConnectionInstructions connectionKey={connection.key} listClass="connection-steps" part={instructionsPart} />
       {TIPS[connection.key] ? (
         <ul className="connection-steps">
           {TIPS[connection.key].map((tip) => <li key={tip}>{tip}</li>)}
@@ -75,16 +87,16 @@ export default function AdminConnectionForm({ connection, onSaved, onCancel }) {
           <code className="connection-code">{connection.redirect_uri}</code>
         </div>
       ) : null}
-      {connection.fields.map((field) => (
+      {shownFields.map((field) => (
         <label key={field.name}>
-          {field.label}
+          {emailFieldLabel(connection.key, field)}
           {field.options ? (
             <select
               value={values[field.name]}
               onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))}
             >
               {field.options.map((option) => (
-                <option key={option} value={option}>{OPTION_LABELS[option] || option}</option>
+                <option key={option} value={option}>{optionLabel(connection.key, field, option)}</option>
               ))}
             </select>
           ) : (
