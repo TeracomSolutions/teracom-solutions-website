@@ -1,3 +1,5 @@
+import { STOREFRONT } from '@/lib/storefront';
+import { sitemap as lunevaSitemap } from '@/lib/storefronts/luneva';
 import { getBrands } from '@/lib/storeBrands';
 import { categories } from '@/lib/categories';
 import { getAllProducts } from '@/lib/catalogue';
@@ -13,7 +15,7 @@ import { requestForms } from '@/lib/requestForms';
 import { tools } from '@/lib/tools';
 import { fetchDepartmentCatalogue } from '@/lib/api/departmentCatalogue';
 import { NO_SAVINGS_PAGE } from '@/lib/savings';
-import { absoluteUrl } from '@/lib/seo';
+import { absoluteUrl, SITE_ORIGIN } from '@/lib/seo';
 import { isAdminPath } from '@/lib/adminIndexing';
 import { isThinProduct } from '@/lib/thinProducts';
 import { growthOn, publishedItems } from '@/lib/api/growthPublic';
@@ -63,6 +65,7 @@ const staticRoutes = [
 ];
 
 export default async function sitemap() {
+  if (STOREFRONT) return lunevaSitemap(SITE_ORIGIN);
   // Teracom AI: the savings page, the store section, and a page per pack and Department.
   let packs = [];
   try {

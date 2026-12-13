@@ -16,6 +16,7 @@ import { TIMEOUT_MS, createRedirectCache, isConsolePath, lookup } from './lib/se
 import { CUSTOMER_ACCESS_TOKEN_COOKIE } from './lib/customerSession.js';
 import { guestPathStripped, guestRewritePath } from './lib/guestPages.js';
 import { adminOnlyAction, adminOnlyOn } from './lib/adminOnly.js';
+import { STOREFRONT, storefrontAction } from './lib/storefront.js';
 
 // Keeps a staff console session alive while it is being used. On any
 // console page or console API call, and on Ask Tera's calls (Tera answers
@@ -70,6 +71,12 @@ function clearCookies(response, options) {
 
 export async function proxy(req) {
   const { pathname } = req.nextUrl;
+  // A shop copy for another business (Luneva) serves only its own pages; Teracom's site never shows them.
+  const shop = storefrontAction(pathname, STOREFRONT);
+  if (shop.action === 'rewrite') return NextResponse.rewrite(new URL(shop.path, req.url));
+  if (shop.action === 'hidden') return NextResponse.rewrite(new URL('/storefront-not-found', req.url));
+  if (shop.action === 'not_found') return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (STOREFRONT) return NextResponse.next();
   // An admin-only copy (Luneva's console): nothing but the console answers.
   if (adminOnlyOn(process.env)) {
     const action = adminOnlyAction(pathname);

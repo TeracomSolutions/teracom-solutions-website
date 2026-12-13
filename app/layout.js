@@ -1,4 +1,6 @@
 import { BRAND } from '@/lib/brand';
+import { STOREFRONT } from '@/lib/storefront';
+import { metadata as lunevaMetadata } from '@/lib/storefronts/luneva';
 import { Inter } from 'next/font/google';
 
 import './globals.css';
@@ -76,11 +78,28 @@ const baseMetadata = {
 };
 
 // A copy of the site for another business (Luneva's console) says nothing about Teracom in its page source.
-export const metadata = BRAND.custom
+// A shop copy for another business (Luneva's storefront) has its own title and nothing of Teracom's.
+export const metadata = STOREFRONT
+  ? { title: lunevaMetadata.title, description: lunevaMetadata.description, applicationName: 'LUNÉVA' }
+  : BRAND.custom
   ? { title: BRAND.name, description: `${BRAND.name} administration console.`, applicationName: BRAND.name, robots: { index: false, follow: false } }
   : baseMetadata;
 
 export default function MarketingRootLayout({ children }) {
+  // The storefront brings its own header, footer and bag (app/storefront/<name>/layout.js), and none of
+  // Teracom's analytics, structured data or assistant.
+  if (STOREFRONT) {
+    return (
+      <html lang="en-AU" className={inter.variable}>
+        <body>
+          <a className="skip-link" href="#main-content">
+            Skip to main content
+          </a>
+          {children}
+        </body>
+      </html>
+    );
+  }
   return (
     // en-AU rather than plain en: it is the accurate regional signal for an
     // Australian business and it matches the og:locale already declared above.
