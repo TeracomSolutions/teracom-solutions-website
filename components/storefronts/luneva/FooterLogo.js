@@ -7,7 +7,7 @@ import { ADMIN_URL } from '@/lib/storefronts/luneva';
 
 export default function FooterLogo() {
   return (
-    <p className="footer-logo" onDoubleClick={() => { window.location.href = ADMIN_URL; }}>
+    <p className="lv-footer-logo" onDoubleClick={() => { window.location.href = ADMIN_URL; }}>
       LUNÉVA
     </p>
   );

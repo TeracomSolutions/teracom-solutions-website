@@ -20,8 +20,8 @@ export default async function CheckoutCompletePage(props) {
     }
   }
   return (
-    <main className="checkout-page section">
-      <div className="container text-center">
+    <main className="lv-checkout-page lv-section">
+      <div className="lv-container lv-text-center">
         {paid ? (
           <>
             <ClearBag />
@@ -34,7 +34,7 @@ export default async function CheckoutCompletePage(props) {
             <p>If you were charged, your receipt from Stripe is your confirmation.</p>
           </>
         )}
-        <Link href="/" className="btn">BACK TO HOME</Link>
+        <Link href="/" className="lv-btn">BACK TO HOME</Link>
       </div>
     </main>
   );

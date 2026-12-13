@@ -16,7 +16,7 @@ export default function AddToCartButton({ productId, label = 'ADD TO BAG' }) {
 
   if (inCart) {
     return (
-      <div className="cart-qty-control">
+      <div className="lv-cart-qty-control">
         <button type="button" onClick={() => updateQuantity(productId, inCart.quantity - 1)} aria-label="Decrease quantity">
           −
         </button>
@@ -29,7 +29,7 @@ export default function AddToCartButton({ productId, label = 'ADD TO BAG' }) {
   }
 
   return (
-    <button type="button" className="btn" onClick={handleAdd}>
+    <button type="button" className="lv-btn" onClick={handleAdd}>
       {justAdded ? 'ADDED ✓' : label}
     </button>
   );

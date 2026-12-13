@@ -9,10 +9,10 @@ export const metadata = { title: 'Our Design — LUNÉVA' };
 export default function OurDesignPage() {
   return (
     <main>
-      <section className="section">
-        <div className="container">
-          <p className="eyebrow text-center">OUR DESIGN</p>
-          <h1 className="text-center">Considered in every detail.</h1>
+      <section className="lv-section">
+        <div className="lv-container">
+          <p className="lv-eyebrow lv-text-center">OUR DESIGN</p>
+          <h1 className="lv-text-center">Considered in every detail.</h1>
         </div>
       </section>
       <ProductDetailSection />

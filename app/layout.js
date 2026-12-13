@@ -80,7 +80,7 @@ const baseMetadata = {
 // A copy of the site for another business (Luneva's console) says nothing about Teracom in its page source.
 // A shop copy for another business (Luneva's storefront) has its own title and nothing of Teracom's.
 export const metadata = STOREFRONT
-  ? { title: lunevaMetadata.title, description: lunevaMetadata.description, applicationName: 'LUNÉVA' }
+  ? { metadataBase: new URL(SITE_ORIGIN), title: lunevaMetadata.title, description: lunevaMetadata.description, applicationName: 'LUNÉVA' }
   : BRAND.custom
   ? { title: BRAND.name, description: `${BRAND.name} administration console.`, applicationName: BRAND.name, robots: { index: false, follow: false } }
   : baseMetadata;

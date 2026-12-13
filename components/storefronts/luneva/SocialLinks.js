@@ -16,9 +16,9 @@ export default function SocialLinks() {
   ];
 
   return (
-    <div className="social-links">
+    <div className="lv-social-links">
       {links.map((l) => (
-        <a href={l.href} className="social-link" key={l.name} aria-label={l.name} target="_blank" rel="noopener noreferrer">
+        <a href={l.href} className="lv-social-link" key={l.name} aria-label={l.name} target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">{l.icon}</svg>
         </a>
       ))}

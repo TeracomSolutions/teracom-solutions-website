@@ -37,31 +37,31 @@ export default function LunevaCheckout() {
 
   if (lines.length === 0) {
     return (
-      <main className="checkout-page section">
-        <div className="container text-center">
+      <main className="lv-checkout-page lv-section">
+        <div className="lv-container lv-text-center">
           <h1>Checkout</h1>
           <p>Your bag is empty.</p>
-          <Link href="/shop" className="btn">SHOP THE BOTTLE</Link>
+          <Link href="/shop" className="lv-btn">SHOP THE BOTTLE</Link>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="checkout-page section">
-      <div className="container">
-        <p className="shop-back"><Link href="/cart">← Back to bag</Link></p>
+    <main className="lv-checkout-page lv-section">
+      <div className="lv-container">
+        <p className="lv-shop-back"><Link href="/cart">← Back to bag</Link></p>
       </div>
-      <div className="container checkout-grid">
-        <div className="checkout-form">
+      <div className="lv-container lv-checkout-grid">
+        <div className="lv-checkout-form">
           <h2>Payment</h2>
           <PaymentBadges />
           {!stripePromise ? (
-            <p className="checkout-payment-note" role="alert">
+            <p className="lv-checkout-payment-note" role="alert">
               Card payment is not connected yet, so orders cannot be placed online. Nothing has been charged.
             </p>
           ) : error ? (
-            <p className="checkout-payment-note" role="alert">{error} Your bag has not been changed.</p>
+            <p className="lv-checkout-payment-note" role="alert">{error} Your bag has not been changed.</p>
           ) : (
             <div id="checkout">
               <EmbeddedCheckoutProvider stripe={stripePromise} options={{ fetchClientSecret }}>
@@ -69,30 +69,30 @@ export default function LunevaCheckout() {
               </EmbeddedCheckoutProvider>
             </div>
           )}
-          <p className="checkout-gst-note">All prices shown include GST. A tax invoice will be issued with your order confirmation.</p>
+          <p className="lv-checkout-gst-note">All prices shown include GST. A tax invoice will be issued with your order confirmation.</p>
         </div>
 
-        <div className="checkout-summary">
+        <div className="lv-checkout-summary">
           <h2>Order summary</h2>
           {lines.map(({ product, quantity }) => (
-            <div className="checkout-summary-line" key={product.id}>
-              <div className="checkout-summary-image">
+            <div className="lv-checkout-summary-line" key={product.id}>
+              <div className="lv-checkout-summary-image">
                 <Image src={product.image} alt={product.name} fill style={{ objectFit: 'cover' }} />
-                <span className="checkout-summary-qty">{quantity}</span>
+                <span className="lv-checkout-summary-qty">{quantity}</span>
               </div>
-              <span className="checkout-summary-name">{product.name}</span>
+              <span className="lv-checkout-summary-name">{product.name}</span>
               <span>{formatPrice(product.priceCents * quantity)}</span>
             </div>
           ))}
-          <div className="checkout-summary-row">
+          <div className="lv-checkout-summary-row">
             <span>Subtotal (incl. GST)</span>
             <span>{formatPrice(totalCents)}</span>
           </div>
-          <div className="checkout-summary-row">
+          <div className="lv-checkout-summary-row">
             <span>Shipping</span>
             <span>Free</span>
           </div>
-          <div className="checkout-summary-row checkout-summary-total">
+          <div className="lv-checkout-summary-row lv-checkout-summary-total">
             <span>Total (incl. GST)</span>
             <span>{formatPrice(totalCents)}</span>
           </div>

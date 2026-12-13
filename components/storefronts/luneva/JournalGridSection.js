@@ -8,18 +8,18 @@ export default function JournalGridSection() {
     { src: '/storefronts/luneva/images/luneva-pilates-three.jpg', alt: 'Three LUNÉVA bottles on a pilates mat', label: 'AT THE STUDIO — THE TRIO' },
   ];
   return (
-    <section className="journal-grid section">
-      <div className="container">
-        <p className="eyebrow text-center">THE LUNÉVA JOURNAL</p>
-        <h2 className="text-center">From first light to last pour.</h2>
-        <p className="text-center">It belongs beside your laptop, on the mat, tucked into your weekend bag, and within reach at the end of the day. One familiar ritual, wherever life takes you.</p>
-        <div className="journal-grid-container">
+    <section className="lv-journal-grid lv-section">
+      <div className="lv-container">
+        <p className="lv-eyebrow lv-text-center">THE LUNÉVA JOURNAL</p>
+        <h2 className="lv-text-center">From first light to last pour.</h2>
+        <p className="lv-text-center">It belongs beside your laptop, on the mat, tucked into your weekend bag, and within reach at the end of the day. One familiar ritual, wherever life takes you.</p>
+        <div className="lv-journal-grid-container">
           {items.map((item) => (
-            <div className="grid-item" key={item.src}>
-              <div className="image-wrapper">
+            <div className="lv-grid-item" key={item.src}>
+              <div className="lv-image-wrapper">
                 <Image src={item.src} alt={item.alt} fill style={{ objectFit: 'cover' }} />
               </div>
-              <p className="grid-item-label">{item.label}</p>
+              <p className="lv-grid-item-label">{item.label}</p>
             </div>
           ))}
         </div>

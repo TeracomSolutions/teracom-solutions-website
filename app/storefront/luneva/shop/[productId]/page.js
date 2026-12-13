@@ -21,43 +21,43 @@ export default async function ProductPage({ params }) {
   const otherProducts = products.filter((p) => p.id !== product.id);
 
   return (
-    <main className="product-page section">
+    <main className="lv-product-page lv-section">
       <CartStatusBar />
-      <div className="container">
-        <p className="text-center shop-back">
+      <div className="lv-container">
+        <p className="lv-text-center lv-shop-back">
           <Link href="/shop">← Back to shop</Link>
         </p>
 
-        <div className="product-detail-grid">
-          <div className="product-image">
+        <div className="lv-product-detail-grid">
+          <div className="lv-product-image">
             <Image src={product.image} alt={product.name} fill style={{ objectFit: 'cover' }} priority />
           </div>
-          <div className="product-detail-info">
-            <p className="eyebrow">THE EVERYDAY ESSENTIAL</p>
+          <div className="lv-product-detail-info">
+            <p className="lv-eyebrow">THE EVERYDAY ESSENTIAL</p>
             <h1>{product.name}</h1>
             <p>{product.description}</p>
-            <p className="product-sub">Double-wall insulated stainless steel with an easy-carry handle.</p>
-            <p className="price price-large">{formatPrice(product.priceCents)}</p>
-            <p className="colour-label">COLOUR — {product.colour.toUpperCase()}</p>
+            <p className="lv-product-sub">Double-wall insulated stainless steel with an easy-carry handle.</p>
+            <p className="lv-price lv-price-large">{formatPrice(product.priceCents)}</p>
+            <p className="lv-colour-label">COLOUR — {product.colour.toUpperCase()}</p>
             <AddToCartButton productId={product.id} label={`ADD ${product.colour.toUpperCase()} TO BAG · ${formatPrice(product.priceCents)}`} />
-            <div className="badge-row">
+            <div className="lv-badge-row">
               <span>FREE SHIPPING OVER $75</span>
               <span>30-DAY RETURNS</span>
             </div>
           </div>
         </div>
 
-        <div className="product-page-other">
-          <h2 className="text-center">Also available in</h2>
-          <div className="shop-grid">
+        <div className="lv-product-page-other">
+          <h2 className="lv-text-center">Also available in</h2>
+          <div className="lv-shop-grid">
             {otherProducts.map((p) => (
-              <Link href={`/shop/${p.id}`} className="shop-card-link" key={p.id}>
-                <div className="shop-card">
-                  <div className="shop-card-image">
+              <Link href={`/shop/${p.id}`} className="lv-shop-card-link" key={p.id}>
+                <div className="lv-shop-card">
+                  <div className="lv-shop-card-image">
                     <Image src={p.image} alt={p.name} fill style={{ objectFit: 'cover' }} />
                   </div>
-                  <h3 className="shop-card-name">{p.name}</h3>
-                  <p className="price">{formatPrice(p.priceCents)}</p>
+                  <h3 className="lv-shop-card-name">{p.name}</h3>
+                  <p className="lv-price">{formatPrice(p.priceCents)}</p>
                 </div>
               </Link>
             ))}

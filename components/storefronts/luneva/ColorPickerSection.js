@@ -8,13 +8,13 @@ const colors = [
 
 export default function ColorPickerSection() {
   return (
-    <section className="color-picker section">
-      <div className="container color-picker-container">
+    <section className="lv-color-picker lv-section">
+      <div className="lv-container lv-color-picker-container">
         {colors.map((c) => (
-          <div className="color-swatch-card" key={c.key}>
-            <div className={`color-swatch ${c.key}`}></div>
-            <p className="color-name">{c.label}</p>
-            <p className="color-finish">MATTE FINISH</p>
+          <div className="lv-color-swatch-card" key={c.key}>
+            <div className={`lv-color-swatch lv-${c.key}`}></div>
+            <p className="lv-color-name">{c.label}</p>
+            <p className="lv-color-finish">MATTE FINISH</p>
             <AddToCartButton productId={c.productId} label="CHOOSE" />
           </div>
         ))}

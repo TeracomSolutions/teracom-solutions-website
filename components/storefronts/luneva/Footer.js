@@ -5,11 +5,11 @@ import FooterLogo from './FooterLogo';
 
 export default function Footer() {
   return (
-    <footer className="footer">
-      <div className="container">
+    <footer className="lv-footer">
+      <div className="lv-container">
         <FooterLogo />
-        <p className="footer-tagline">Hydration, beautifully made.</p>
-        <ul className="footer-links">
+        <p className="lv-footer-tagline">Hydration, beautifully made.</p>
+        <ul className="lv-footer-links">
           <li><Link href="/shop">SHOP</Link></li>
           <li><Link href="/our-design">DESIGN</Link></li>
           <li><Link href="/journal">JOURNAL</Link></li>
@@ -17,8 +17,8 @@ export default function Footer() {
         </ul>
         <SocialLinks />
         <PaymentBadges />
-        <p className="footer-gst-note">All prices displayed include GST.</p>
-        <p className="copyright">© 2026 LUNÉVA</p>
+        <p className="lv-footer-gst-note">All prices displayed include GST.</p>
+        <p className="lv-copyright">© 2026 LUNÉVA</p>
       </div>
     </footer>
   );
