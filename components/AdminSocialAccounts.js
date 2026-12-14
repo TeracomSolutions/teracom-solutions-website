@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { formatDateTime } from '@/lib/adminFormat';
 import SocialSetupHelp from '@/components/SocialSetupHelp';
-import { NETWORKS, statusLabel, statusTone } from '@/lib/socialFormat';
+import { NETWORKS, connectOutcome, connectPath, statusLabel, statusTone } from '@/lib/socialFormat';
 
 // One card per network: the profile link the footer shows, whether to show
 // it, and the credentials we post with. Credentials are write-only: the
@@ -42,21 +42,23 @@ function AccountCard({ network, account, onChange }) {
   const status = account?.status || 'not_configured';
   const [redirectUri, setRedirectUri] = useState('');
 
-  // Back from the Snap sign-in: ?snapchat=connected or ?snapchat=failed&reason=...
+  // Back from a sign-in: ?snapchat=connected, ?snapchat=failed&reason=..., ?x=connected or ?x_error=...
+  // (X returns to the Social page, which shows its own notice; this covers a return to this tab too.)
   useEffect(() => {
     if (!network.connect) return;
     setRedirectUri(`${window.location.origin}/api/admin/social/${network.key}/callback`);
-    const query = new URLSearchParams(window.location.search);
-    const outcome = query.get(network.key);
-    if (outcome === 'connected') setNotice(`${network.label} connected. Posting is ready; press Check any time.`);
-    else if (outcome === 'failed') setError(`${network.label} did not connect: ${query.get('reason') || 'no reason given'}`);
+    const outcome = connectOutcome(network.key, network.label, new URLSearchParams(window.location.search));
+    if (outcome?.ok) setNotice(outcome.text);
+    else if (outcome) setError(outcome.text);
   }, [network.connect, network.key, network.label]);
 
   function connect() {
     run('connect', async () => {
-      const result = await send(`/api/admin/social/${network.key}/authorize`, 'POST');
+      const result = await send(connectPath(network, account), 'POST');
+      // The backend's own Callback URI, in case it differs from this page's address.
+      if (result.redirect_uri) setRedirectUri(result.redirect_uri);
       window.location.assign(result.url);
-      return 'Opening the Snapchat sign-in…';
+      return `Opening the ${network.label} sign-in…`;
     });
   }
 
@@ -153,8 +155,8 @@ function AccountCard({ network, account, onChange }) {
             <p className="admin-muted">
               {account?.saved?.refresh_token
                 ? `Connected${account?.saved?.profile_id ? ` to profile ${account.saved.profile_id}` : ''}.`
-                : 'Not connected yet: save the Client ID and secret, then Connect.'}
-              {redirectUri && <> Redirect URI for the Snap app: <code>{redirectUri}</code></>}
+                : `Not connected yet: save the Client ID and secret, then press ${network.connectLabel || 'Connect'}.`}
+              {redirectUri && <> {network.callbackLabel || 'Redirect URI'}: <code>{redirectUri}</code></>}
             </p>
           )}
         </fieldset>
@@ -178,7 +180,7 @@ function AccountCard({ network, account, onChange }) {
         <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy)}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
         {network.connect && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={connect} disabled={Boolean(busy) || !account?.saved?.client_id}>
-            {busy === 'connect' ? 'Opening…' : account?.saved?.refresh_token ? `Reconnect ${network.label}` : `Connect ${network.label}`}
+            {busy === 'connect' ? 'Opening…' : account?.saved?.refresh_token ? `Reconnect ${network.label}` : network.connectLabel || `Connect ${network.label}`}
           </button>
         )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={check} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check'}</button>
