@@ -25,16 +25,38 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [finding, setFinding] = useState(false);
   const [findError, setFindError] = useState('');
 
-  // The people on this supplier's Zoho account, to choose who purchase orders go to.
-  useEffect(() => {
-    if (!initial?.zoho_vendor_id) return undefined;
-    let alive = true;
-    fetch(`/api/admin/suppliers/${supplierId}/ordering/zoho-contacts`)
+  // The people on this supplier's Zoho account, to choose who purchase orders go to. Zoho is the one place they are
+  // changed (Robert, 15 December 2026): here they are read only, with Refresh and a link to the vendor in Zoho.
+  function loadContacts() {
+    setContacts(null);
+    return fetch(`/api/admin/suppliers/${supplierId}/ordering/zoho-contacts`)
       .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => { if (alive) setContacts(ok ? data : { contacts: [], error: data.error || data.detail || 'Could not read the people from Zoho.' }); })
-      .catch(() => { if (alive) setContacts({ contacts: [], error: 'Could not read the people from Zoho.' }); });
-    return () => { alive = false; };
+      .then(({ ok, data }) => setContacts(ok ? data : { contacts: [], error: data.error || data.detail || 'Could not read the people from Zoho.' }))
+      .catch(() => setContacts({ contacts: [], error: 'Could not read the people from Zoho.' }));
+  }
+  useEffect(() => {
+    if (!initial?.zoho_vendor_id) return;
+    loadContacts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supplierId, initial?.zoho_vendor_id]);
+
+  // Not linked yet: look the supplier up in Zoho by its name straight away. Exactly one match is picked (press Save);
+  // several are listed to choose from.
+  useEffect(() => {
+    if (initial?.zoho_vendor_id || !initial?.name || initial.name.trim().length < 2) return;
+    let alive = true;
+    fetch(`/api/admin/suppliers/zoho-vendors?q=${encodeURIComponent(initial.name.trim())}`)
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!alive || !ok) return;
+        const vendors = data.vendors || [];
+        if (vendors.length === 1) pickVendor(vendors[0]);
+        else setFound(vendors);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supplierId]);
 
   // Find in Zoho: search the vendors in Zoho Books and pick one, so nobody has to copy an ID out of Zoho.
   async function findInZoho() {
@@ -169,7 +191,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             id="zohoVendorName"
             className="form-control"
             value={zohoVendorName}
-            onChange={(e) => setZohoVendorName(e.target.value)}
+            readOnly
           />
         </div>
 
@@ -180,18 +202,18 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             id="zohoVendorId"
             className="form-control"
             value={zohoVendorId}
-            onChange={(e) => setZohoVendorId(e.target.value)}
+            readOnly
           />
         </div>
 
         <div className="mb-3">
-          <label htmlFor="poEmail" className="form-label">Purchase order email</label>
+          <label htmlFor="poEmail" className="form-label">Purchase order email (from the person chosen below)</label>
           <input
             type="email"
             id="poEmail"
             className="form-control"
             value={poEmail}
-            onChange={(e) => setPoEmail(e.target.value)}
+            readOnly
           />
         </div>
 
@@ -237,14 +259,25 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
           ) : contacts.error ? (
             <div className="form-error">{contacts.error}</div>
           ) : (
-            <select id="poContact" className="form-control" value={contactId} onChange={(e) => setContactId(e.target.value)}>
-              <option value="">The purchase order email above</option>
+            <div id="poContact" role="radiogroup" aria-label="Send purchase orders to">
+              {contacts.chosen_missing || (contactId && !(contacts.contacts || []).some((p) => p.id === contactId)) ? (
+                <div className="form-error" role="alert">The person chosen before is no longer on this supplier&apos;s Zoho vendor. Nothing is sent until you choose again and Save.</div>
+              ) : null}
               {(contacts.contacts || []).map((p) => (
-                <option key={p.id} value={p.id} disabled={!p.email}>{p.name}{p.email ? ` (${p.email})` : ' (no email in Zoho)'}{p.primary ? ', primary' : ''}</option>
+                <label key={p.id} className="form-check" style={{ display: 'block' }}>
+                  <input type="radio" name="poContact" className="form-check-input" value={p.id} disabled={!p.email}
+                    checked={contactId === p.id} onChange={() => { setContactId(p.id); if (p.email) setPoEmail(p.email); }} />{' '}
+                  {p.name || p.email}{p.email ? ` (${p.email})` : ' (no email in Zoho)'}{p.primary ? ', primary in Zoho' : ''}
+                </label>
               ))}
-            </select>
+              {(contacts.contacts || []).length === 0 ? <div className="admin-muted">No people on this vendor in Zoho yet. Add them in Zoho, then Refresh.</div> : null}
+              <div className="admin-actions">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={loadContacts}>Refresh from Zoho</button>
+                {contacts.zoho_url ? <a className="btn btn-secondary btn-sm" href={contacts.zoho_url} target="_blank" rel="noopener noreferrer">Open in Zoho</a> : null}
+              </div>
+            </div>
           )}
-          <div className="admin-muted">The person on the supplier&apos;s Zoho account each purchase order is for. It is emailed to them, and their address becomes the purchase order email. Press Save after choosing.</div>
+          <div className="admin-muted">One person on the supplier&apos;s Zoho account gets each purchase order. Contacts are changed in Zoho only: fix them there, then Refresh. Press Save after choosing.</div>
         </div>
 
         <div className="mb-3">
