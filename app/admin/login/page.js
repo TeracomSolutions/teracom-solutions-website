@@ -12,6 +12,8 @@ import { loginScene } from '@/lib/loginScene';
 // on) the six-digit code from an authenticator app or Zoho Vault, or one
 // backup code. The password step hands back a short-lived challenge token;
 // no session exists until the code is accepted.
+// Passkey sign-in (WebAuthn) is available as an alternative: phishing-resistant,
+// per NIST SP 800-63B-4. Password + two-factor stays as the fallback.
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -86,6 +88,52 @@ export default function AdminLoginPage() {
     }
   }
 
+  // Passkey (WebAuthn) sign-in flow
+  async function handlePasskey() {
+    setError('');
+    setSubmitting(true);
+    try {
+      // Start the passkey login on the server
+      const startRes = await fetch('/api/admin/passkey/login/start', { method: 'POST' });
+      const startData = await startRes.json();
+      if (!startRes.ok) {
+        setError(startData.error || 'Could not start passkey sign-in.');
+        return;
+      }
+
+      // Use the WebAuthn browser API to get the assertion
+      const assertion = await window.navigator.credentials.get({
+        publicKey: startData.options,
+      });
+
+      // Complete the login on the server
+      const completeRes = await fetch('/api/admin/passkey/login/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          loginId: startData.loginId,
+          assertion,
+        }),
+      });
+      const completeData = await completeRes.json();
+      if (!completeRes.ok) {
+        setError(completeData.error || 'Passkey sign-in failed.');
+        return;
+      }
+
+      router.push('/admin');
+      router.refresh();
+    } catch (err) {
+      if (err?.name === 'NotAllowedError') {
+        setError('Passkey sign-in was cancelled.');
+      } else {
+        setError('Unable to complete passkey sign-in. Try again or use your password.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function backToPassword() {
     setChallengeToken('');
     setCode('');
@@ -147,6 +195,20 @@ export default function AdminLoginPage() {
                   {submitting ? 'Signing in…' : 'Sign in'}
                 </button>
               </form>
+
+              <div className="admin-login-divider">
+                <span>or</span>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary admin-login-passkey"
+                onClick={handlePasskey}
+                disabled={submitting}
+              >
+                Sign in with a passkey
+              </button>
+
               <p className="admin-login-foot">
                 <Link href="/admin/forgot-password">Forgot your password?</Link>
               </p>

@@ -188,6 +188,13 @@ const AREAS = [
     hue: '#64748b',
   },
   {
+    href: '/admin/security-settings',
+    title: 'Sign-in security',
+    text: 'Platform sign-in settings: failed attempt lockout times and passkey requirements for administrators.',
+    icon: ShieldCheck,
+    hue: '#f97316',
+  },
+  {
     href: '/admin/reports',
     title: 'Reports',
     text: 'Report on anything in the platform: sales, customers, products, website visits, Google, marketing, AI calls and staff actions. Ready-made, saved and your own.',
