@@ -42,23 +42,6 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supplierId, initial?.zoho_vendor_id]);
 
-  // Not linked yet: look the supplier up in Zoho by its name straight away. Exactly one match is picked (press Save);
-  // several are listed to choose from.
-  useEffect(() => {
-    if (initial?.zoho_vendor_id || !initial?.name || initial.name.trim().length < 2) return;
-    let alive = true;
-    fetch(`/api/admin/suppliers/zoho-vendors?q=${encodeURIComponent(initial.name.trim())}`)
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (!alive || !ok) return;
-        const vendors = data.vendors || [];
-        if (vendors.length === 1) pickVendor(vendors[0]);
-        else setFound(vendors);
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supplierId]);
 
   // Find in Zoho: search the vendors in Zoho Books and pick one, so nobody has to copy an ID out of Zoho.
   async function findInZoho() {
@@ -84,6 +67,24 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
     setFound(null);
     setMessage(`${vendor.name} picked. Check the purchase order email, then press Save.`);
   }
+
+  // Not linked yet: look the supplier up in Zoho by its name straight away. Exactly one match is picked (press Save);
+  // several are listed to choose from.
+  useEffect(() => {
+    if (initial?.zoho_vendor_id || !initial?.name || initial.name.trim().length < 2) return;
+    let alive = true;
+    fetch(`/api/admin/suppliers/zoho-vendors?q=${encodeURIComponent(initial.name.trim())}`)
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!alive || !ok) return;
+        const vendors = data.vendors || [];
+        if (vendors.length === 1) pickVendor(vendors[0]);
+        else setFound(vendors);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supplierId]);
 
   // Handle form submission
   async function handleSubmit(e) {
