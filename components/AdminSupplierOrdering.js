@@ -20,6 +20,8 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [freight, setFreight] = useState(initial?.po_freight_cents != null ? (initial.po_freight_cents / 100).toFixed(2) : '');
 
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [findText, setFindText] = useState(initial?.name || '');
   const [found, setFound] = useState(null);
   const [finding, setFinding] = useState(false);
@@ -82,8 +84,6 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
     setFound(null);
     setMessage(`${vendor.name} picked. Check the purchase order email, then press Save.`);
   }
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
   // Handle form submission
   async function handleSubmit(e) {
