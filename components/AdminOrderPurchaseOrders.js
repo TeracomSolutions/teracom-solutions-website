@@ -152,9 +152,6 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
             )}
 
             <p>{poRecipientNote(po)}</p>
-            {po.mode === 'live' && !po.email_to ? (
-              <p className="form-error">No order email for {po.supplier_name}. Set it once from its Zoho contacts on the supplier&apos;s Ordering details.</p>
-            ) : null}
             {po.supplier_id ? (
               <p>
                 <a className="admin-link" href={`/admin/suppliers/${po.supplier_id}`}>
