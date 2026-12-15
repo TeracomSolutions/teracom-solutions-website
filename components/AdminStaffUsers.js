@@ -125,6 +125,13 @@ export default function AdminStaffUsers({ initialUsers, currentId, catalogue }) 
     });
   }
 
+  function unlockUser(user) {
+    if (!window.confirm(`Unlock ${user.email} and allow them to sign in again?`)) return;
+    run(`unlock-${user.id}`, `/api/admin/staff-users/${user.id}/unlock`, send('POST'), () => {
+      setNotice(`${user.email} has been unlocked.`);
+    });
+  }
+
   function deleteUser(user) {
     if (!window.confirm(`Delete ${user.email}? This cannot be undone.`)) return;
     run(`delete-${user.id}`, `/api/admin/staff-users/${user.id}`, send('DELETE'), () => {
@@ -189,6 +196,9 @@ export default function AdminStaffUsers({ initialUsers, currentId, catalogue }) 
                       <span className={`admin-status ${user.active ? 'is-approved' : 'is-failed'}`}>
                         {user.active ? 'Active' : 'Switched off'}
                       </span>
+                      {user.locked && (
+                        <span className="admin-status is-failed" style={{ marginLeft: '4px' }}>Locked</span>
+                      )}
                     </td>
                     <td>{formatDateTime(user.last_active_at, 'Never')}</td>
                     <td>
@@ -198,6 +208,11 @@ export default function AdminStaffUsers({ initialUsers, currentId, catalogue }) 
                         </button>
                         {!isMe && (
                           <>
+                            {user.locked && (
+                              <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => unlockUser(user)}>
+                                Unlock now
+                              </button>
+                            )}
                             <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => switchActive(user)}>
                               {user.active ? 'Switch off' : 'Switch on'}
                             </button>

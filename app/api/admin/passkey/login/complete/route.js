@@ -12,7 +12,7 @@ export async function POST(request) {
 
     // Set the session cookie on successful login
     if (data.session_token) {
-      const response = NextResponse.json(data);
+      const response = NextResponse.json({ ok: true });
       setSessionCookie(response, data.session_token);
       return response;
     }

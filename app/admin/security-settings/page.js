@@ -12,12 +12,7 @@ export const metadata = {
 };
 
 async function loadSecuritySettings(token) {
-  try {
-    return await backendFetch('/admin/security/settings', { token });
-  } catch {
-    // Return defaults if the backend does not yet support this endpoint
-    return { max_failed_attempts: 3, lock_minutes: 15, require_passkeys_for_admins: false };
-  }
+  return await backendFetch('/admin/security/settings', { token });
 }
 
 export default async function AdminSecuritySettingsPage() {
@@ -28,6 +23,7 @@ export default async function AdminSecuritySettingsPage() {
     initial = await loadSecuritySettings(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    // Backend does not yet support this endpoint; use defaults.
     initial = { max_failed_attempts: 3, lock_minutes: 15, require_passkeys_for_admins: false };
   }
 

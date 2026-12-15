@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
+import { validatePassword } from '@/lib/passwordPolicy';
+
 export default function AdminChangePassword({ mfaEnabled }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -20,16 +22,8 @@ export default function AdminChangePassword({ mfaEnabled }) {
     setError('');
     setNotice('');
 
-    // Client-side validation (NIST SP 800-63B-4: minimum 15 characters;
-    // minimum 8 when two-factor or a passkey is also in use). The server
-    // enforces the full rules including the blocklist check.
     if (!current) {
       setError('Enter your current password.');
-      return;
-    }
-    const minLen = mfaEnabled ? 8 : 15;
-    if (next.length < minLen) {
-      setError(`Use at least ${minLen} characters${mfaEnabled ? '' : '; with two-factor or a passkey the minimum is 8'}.`);
       return;
     }
     if (next !== confirm) {
@@ -38,6 +32,14 @@ export default function AdminChangePassword({ mfaEnabled }) {
     }
     if (mfaEnabled && !code) {
       setError('Enter your two-factor code.');
+      return;
+    }
+
+    // Client-side validation using the full NIST SP 800-63B-4 password policy.
+    // The server enforces the same rules including the blocklist check.
+    const result = validatePassword(next, { hasSecondFactor: mfaEnabled });
+    if (!result.valid) {
+      setError(result.error);
       return;
     }
 

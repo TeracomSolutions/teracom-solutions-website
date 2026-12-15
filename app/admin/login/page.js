@@ -1,12 +1,36 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { BRAND } from '@/lib/brand';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 import AdminBrand from '@/components/AdminBrand';
 import { loginScene } from '@/lib/loginScene';
+
+// Convert a base64url string to an ArrayBuffer (used by WebAuthn APIs).
+function base64urlToBuffer(b64url) {
+  const binString = atob(
+    b64url.replace(/_/g, '/').replace(/-/g, '+')
+  );
+  const buf = new ArrayBuffer(binString.length);
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < binString.length; i++) {
+    bytes[i] = binString.charCodeAt(i);
+  }
+  return buf;
+}
+
+// Convert an ArrayBuffer to a base64url string.
+function bufferToBase64url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let str = '';
+  for (let i = 0; i < bytes.length; i++) {
+    str += String.fromCharCode(bytes[i]);
+  }
+  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
 // Staff sign-in in two steps: password, then (for an account with two-factor
 // on) the six-digit code from an authenticator app or Zoho Vault, or one
@@ -23,6 +47,7 @@ export default function AdminLoginPage() {
   const [useBackup, setUseBackup] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Sent here by the automatic sign-out (or an ended session): say why.
   useEffect(() => {
@@ -101,10 +126,35 @@ export default function AdminLoginPage() {
         return;
       }
 
+      // Convert base64url strings to ArrayBuffers for the WebAuthn API
+      const publicKeyOptions = { ...startData.options };
+      publicKeyOptions.challenge = base64urlToBuffer(publicKeyOptions.challenge);
+      if (publicKeyOptions.allowCredentials) {
+        publicKeyOptions.allowCredentials = publicKeyOptions.allowCredentials.map((cred) => ({
+          ...cred,
+          id: base64urlToBuffer(cred.id),
+        }));
+      }
+
       // Use the WebAuthn browser API to get the assertion
       const assertion = await window.navigator.credentials.get({
-        publicKey: startData.options,
+        publicKey: publicKeyOptions,
       });
+
+      // Serialise the assertion for the server
+      const assertionData = {
+        id: assertion.id,
+        rawId: bufferToBase64url(assertion.rawId),
+        response: {
+          authenticatorData: bufferToBase64url(assertion.response.authenticatorData),
+          clientDataJSON: bufferToBase64url(assertion.response.clientDataJSON),
+          signature: bufferToBase64url(assertion.response.signature),
+          userHandle: assertion.response.userHandle
+            ? bufferToBase64url(assertion.response.userHandle)
+            : undefined,
+        },
+        type: assertion.type,
+      };
 
       // Complete the login on the server
       const completeRes = await fetch('/api/admin/passkey/login/complete', {
@@ -112,7 +162,7 @@ export default function AdminLoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           loginId: startData.loginId,
-          assertion,
+          assertion: assertionData,
         }),
       });
       const completeData = await completeRes.json();
@@ -176,14 +226,19 @@ export default function AdminLoginPage() {
                 />
 
                 <label htmlFor="password">Password</label>
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <div className="password-input-wrap">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff size={16} strokeWidth={2} /> : <Eye size={16} strokeWidth={2} />}
+                  </button>
+                </div>
 
                 {error && (
                   <p className="form-error" role="alert">

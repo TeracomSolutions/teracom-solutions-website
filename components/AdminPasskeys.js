@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/adminFormat';
@@ -8,6 +8,29 @@ import { formatDateTime } from '@/lib/adminFormat';
 // Manage passkeys (WebAuthn) for the signed-in staff member.
 // Each person can add one or more passkeys, name each one, see when it was last used,
 // and remove it. Passkeys are phishing-resistant per NIST SP 800-63B-4.
+
+// Convert a base64url string to an ArrayBuffer (used by WebAuthn APIs).
+function base64urlToBuffer(b64url) {
+  const binString = atob(
+    b64url.replace(/_/g, '/').replace(/-/g, '+')
+  );
+  const buf = new ArrayBuffer(binString.length);
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < binString.length; i++) {
+    bytes[i] = binString.charCodeAt(i);
+  }
+  return buf;
+}
+
+// Convert an ArrayBuffer to a base64url string.
+function bufferToBase64url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let str = '';
+  for (let i = 0; i < bytes.length; i++) {
+    str += String.fromCharCode(bytes[i]);
+  }
+  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
 async function call(url, body) {
   const res = await fetch(url, {
@@ -29,6 +52,7 @@ async function callDelete(url) {
 
 export default function AdminPasskeys() {
   const [passkeys, setPasskeys] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -41,8 +65,15 @@ export default function AdminPasskeys() {
       setPasskeys(Array.isArray(data) ? data : []);
     } catch {
       // keep what we have
+    } finally {
+      setLoading(false);
     }
   }
+
+  // Load passkeys on mount
+  useEffect(() => {
+    load();
+  }, []);
 
   async function startRegistration() {
     setBusy(true);
@@ -51,15 +82,39 @@ export default function AdminPasskeys() {
     try {
       const options = await call('/api/admin/passkeys/register/start', {});
 
+      // Convert base64url challenge to ArrayBuffer and prepare allowCredentials
+      const publicKeyOptions = { ...options.options };
+      publicKeyOptions.challenge = base64urlToBuffer(publicKeyOptions.challenge);
+      if (publicKeyOptions.user?.id) {
+        publicKeyOptions.user.id = base64urlToBuffer(publicKeyOptions.user.id);
+      }
+      if (publicKeyOptions.allowCredentials) {
+        publicKeyOptions.allowCredentials = publicKeyOptions.allowCredentials.map((cred) => ({
+          ...cred,
+          id: base64urlToBuffer(cred.id),
+        }));
+      }
+
       // Use the WebAuthn browser API to create the credential
       const credential = await window.navigator.credentials.create({
-        publicKey: options.options,
+        publicKey: publicKeyOptions,
       });
+
+      // Serialise the credential for the server
+      const credentialData = {
+        id: credential.id,
+        rawId: bufferToBase64url(credential.rawId),
+        response: {
+          attestationObject: bufferToBase64url(credential.response.attestationObject),
+          clientDataJSON: bufferToBase64url(credential.response.clientDataJSON),
+        },
+        type: credential.type,
+      };
 
       // Send the credential back to complete registration
       const result = await call('/api/admin/passkeys/register/complete', {
         registrationId: options.registrationId,
-        credential,
+        credential: credentialData,
         displayName: newName.trim() || 'My passkey',
       });
 
@@ -115,7 +170,11 @@ export default function AdminPasskeys() {
               </tr>
             </thead>
             <tbody>
-              {passkeys.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="admin-muted">Loading passkeys…</td>
+                </tr>
+              ) : passkeys.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="admin-muted">No passkeys added yet.</td>
                 </tr>
