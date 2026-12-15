@@ -147,7 +147,7 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
             {po.notes && (
               <details style={{ marginBottom: '1rem' }}>
                 <summary>Notes for the supplier</summary>
-                <pre>{po.notes}</pre>
+                <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{po.notes}</pre>
               </details>
             )}
 
