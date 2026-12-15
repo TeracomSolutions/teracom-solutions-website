@@ -17,7 +17,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [autoSendPos, setAutoSendPos] = useState(initial?.auto_send_pos || false);
   const [contactId, setContactId] = useState(initial?.po_contact_person_id || '');
   const [contacts, setContacts] = useState(null);
-  const [freight, setFreight] = useState(initial?.po_freight_cents ? (initial.po_freight_cents / 100).toFixed(2) : '');
+  const [freight, setFreight] = useState(initial?.po_freight_cents != null ? (initial.po_freight_cents / 100).toFixed(2) : '');
 
   const [busy, setBusy] = useState(false);
   const [findText, setFindText] = useState(initial?.name || '');
@@ -89,8 +89,9 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const freightText = String(freight || '').replace(/[$,\s]/g, '');
-    const freightCents = freightText === '' ? 0 : Math.round(Number(freightText) * 100);
-    if (!Number.isFinite(freightCents) || freightCents < 0 || freightCents > 100000) {
+    // Blank: the standard freight on System > Connections applies (nothing is sent). 0: no freight for this supplier.
+    const freightCents = freightText === '' ? undefined : Math.round(Number(freightText) * 100);
+    if (freightCents !== undefined && (!Number.isFinite(freightCents) || freightCents < 0 || freightCents > 100000)) {
       setError('Freight must be an amount from $0 to $1,000.');
       return;
     }
@@ -130,7 +131,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
         setPaperworkWording(data.paperwork_wording);
         setAutoSendPos(data.auto_send_pos);
         setContactId(data.po_contact_person_id || '');
-        setFreight(data.po_freight_cents ? (data.po_freight_cents / 100).toFixed(2) : '');
+        setFreight(data.po_freight_cents != null ? (data.po_freight_cents / 100).toFixed(2) : '');
 
         setMessage('Saved');
       } else {
@@ -287,7 +288,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             inputMode="decimal"
             id="poFreight"
             className="form-control"
-            placeholder="for example 25.00; blank for none"
+            placeholder="blank = the standard freight; 0 = none"
             value={freight}
             onChange={(e) => setFreight(e.target.value)}
           />

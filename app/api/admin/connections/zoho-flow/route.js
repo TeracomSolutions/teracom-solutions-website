@@ -11,6 +11,8 @@ const FlowRequest = z.object({
   functions: z.record(z.string().max(40), z.boolean()).optional(),
   po_tax_id: z.string().regex(/^[0-9]{1,30}$/).optional(),
   po_freight_account_id: z.string().regex(/^[0-9]{1,30}$/).optional(),
+  po_freight_item_sku: z.string().trim().min(1).max(60).optional(),
+  po_freight_default_cents: z.number().int().min(0).max(100000).optional(),
 });
 
 export const GET = withAdminSession(async ({ token }) => NextResponse.json(await fetchZohoFlow(token)));
