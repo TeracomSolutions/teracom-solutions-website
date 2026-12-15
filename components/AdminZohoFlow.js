@@ -177,7 +177,9 @@ export default function AdminZohoFlow({ initial }) {
         </label>{' '}
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
           onClick={() => {
-            const cents = Math.round(Number(String(standardFreight).replace(/[$,\s]/g, '')) * 100);
+            const text = String(standardFreight).replace(/[$,\s]/g, '');
+            if (!text.length) { setError('Please enter a standard freight amount.'); return; }
+            const cents = Math.round(Number(text) * 100);
             if (!Number.isFinite(cents) || cents < 0 || cents > 100000) { setError('Standard freight must be from $0 to $1,000.'); return; }
             change({ po_freight_default_cents: cents }, 'Standard freight is now $' + (cents / 100).toFixed(2) + ' per purchase order.');
           }}>Save standard</button>
@@ -185,7 +187,7 @@ export default function AdminZohoFlow({ initial }) {
 
       <h3>Freight account for purchase orders</h3>
       <p className="admin-muted" style={{ marginTop: 0 }}>
-        The cost account the Freight line on purchase orders is booked to, for suppliers with freight set on their Ordering details.
+        The cost account the Freight line on purchase orders is booked to. The freight item chosen above must exist in Zoho and will book to its own account; this setting covers suppliers that still use a per-supplier freight amount on their Ordering details.
       </p>
       {accounts === null ? (
         <p className="admin-muted">Reading the accounts from Zoho Books...</p>

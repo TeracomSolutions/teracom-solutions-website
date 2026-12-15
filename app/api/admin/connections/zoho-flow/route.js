@@ -15,6 +15,8 @@ const FlowRequest = z.object({
   po_freight_default_cents: z.number().int().min(0).max(100000).optional(),
 });
 
+export { FlowRequest };
+
 export const GET = withAdminSession(async ({ token }) => NextResponse.json(await fetchZohoFlow(token)));
 
 export const PUT = withAdminSession(async ({ req, token }) => {

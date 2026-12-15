@@ -68,30 +68,12 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
     setMessage(`${vendor.name} picked. Check the purchase order email, then press Save.`);
   }
 
-  // Not linked yet: look the supplier up in Zoho by its name straight away. Exactly one match is picked (press Save);
-  // several are listed to choose from.
-  useEffect(() => {
-    if (initial?.zoho_vendor_id || !initial?.name || initial.name.trim().length < 2) return;
-    let alive = true;
-    fetch(`/api/admin/suppliers/zoho-vendors?q=${encodeURIComponent(initial.name.trim())}`)
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (!alive || !ok) return;
-        const vendors = data.vendors || [];
-        if (vendors.length === 1) pickVendor(vendors[0]);
-        else setFound(vendors);
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supplierId]);
-
   // Handle form submission
   async function handleSubmit(e) {
     e.preventDefault();
     const freightText = String(freight || '').replace(/[$,\s]/g, '');
-    // Blank: the standard freight on System > Connections applies (nothing is sent). 0: no freight for this supplier.
-    const freightCents = freightText === '' ? undefined : Math.round(Number(freightText) * 100);
+    // Blank: send null so the backend clears the per-supplier amount and falls back to the standard. 0: no freight for this supplier.
+    const freightCents = freightText === '' ? null : Math.round(Number(freightText) * 100);
     if (freightCents !== undefined && (!Number.isFinite(freightCents) || freightCents < 0 || freightCents > 100000)) {
       setError('Freight must be an amount from $0 to $1,000.');
       return;
@@ -293,7 +275,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             value={freight}
             onChange={(e) => setFreight(e.target.value)}
           />
-          <div className="admin-muted">Added to every purchase order to this supplier as a Freight line, booked to the freight account chosen on System &gt; Connections, Zoho order flow. It is an estimate: the supplier tells us if it is different.</div>
+          <div className="admin-muted">Added to every purchase order to this supplier as a Freight line, using the freight item chosen on System &gt; Connections, Zoho order flow. It is an estimate: the supplier tells us if it is different.</div>
         </div>
 
         <div className="mb-3">
