@@ -14,6 +14,9 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [shipping, setShipping] = useState(false);
+  const [tracking, setTracking] = useState('');
+  const [carrier, setCarrier] = useState('');
 
   if (!Array.isArray(stages) || stages.length === 0) return null;
 
@@ -34,8 +37,29 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
     );
   }
 
+  async function post(path, body) {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || data.detail || 'That did not work');
+      setShipping(false);
+      router.refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function run(button) {
     if (busy) return;
+    if (button.kind === 'ship') { setShipping(true); return; }
+    if (button.kind === 'complete') {
+      if (window.confirm('Mark this order complete? Do this once the customer has had delivery.')) await post('complete');
+      return;
+    }
     if (button.kind === 'approve' && !window.confirm('Send this step to Zoho now? It cannot be undone from here.')) return;
     setBusy(true);
     setError('');
@@ -76,6 +100,14 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
               {button && button.kind === 'link' ? <a className="btn btn-secondary btn-sm" href={button.href}>{button.label}</a> : null}
               {button && button.kind !== 'link' ? (
                 <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(button)}>{button.label}</button>
+              ) : null}
+              {shipping && stage.key === 'shipped' ? (
+                <div className="order-strip-ship" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                  <input className="form-control" style={{ maxWidth: 220 }} placeholder="Tracking number (if given)" value={tracking} onChange={(e) => setTracking(e.target.value)} aria-label="Tracking number" />
+                  <input className="form-control" style={{ maxWidth: 160 }} placeholder="Carrier (optional)" value={carrier} onChange={(e) => setCarrier(e.target.value)} aria-label="Carrier" />
+                  <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => post('shipped', { tracking_number: tracking, carrier })}>Save</button>
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setShipping(false)}>Cancel</button>
+                </div>
               ) : null}
             </li>
           );
