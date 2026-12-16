@@ -103,6 +103,9 @@ export default function OrderStageStrip({ orderId, stages, compact = false, curr
               ) : null}
               {shipping && stage.key === 'shipped' ? (
                 <div className="order-strip-ship" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                  {/* Adding tracking later keeps the shipped time, and a blank field never clears a saved number (backend
+                      api/staff_orders.py, 15 Dec 2026), so the current one is shown here for reference. */}
+                  {stage.state === 'done' && stage.note ? <div className="admin-muted" style={{ flexBasis: '100%' }}>Now: {stage.note}</div> : null}
                   <input className="form-control" style={{ maxWidth: 220 }} placeholder="Tracking number (if given)" value={tracking} onChange={(e) => setTracking(e.target.value)} aria-label="Tracking number" />
                   <input className="form-control" style={{ maxWidth: 160 }} placeholder="Carrier (optional)" value={carrier} onChange={(e) => setCarrier(e.target.value)} aria-label="Carrier" />
                   <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => post('shipped', { tracking_number: tracking, carrier })}>Save</button>
