@@ -187,7 +187,7 @@ export default function AdminZohoFlow({ initial }) {
 
       <h3>Freight account for purchase orders</h3>
       <p className="admin-muted" style={{ marginTop: 0 }}>
-        Used only when no freight item is chosen above: the Freight line on a purchase order is then booked to this account. With a freight item, the line books to that item's own account in Zoho.
+        Used only when no freight item is chosen above: the Freight line on a purchase order is then booked to this account. With a freight item, the line books to that item&apos;s own account in Zoho.
       </p>
       {accounts === null ? (
         <p className="admin-muted">Reading the accounts from Zoho Books...</p>
