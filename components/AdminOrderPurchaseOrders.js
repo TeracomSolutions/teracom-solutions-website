@@ -147,11 +147,21 @@ export default function AdminOrderPurchaseOrders({ orderId, initial }) {
             {po.notes && (
               <details style={{ marginBottom: '1rem' }}>
                 <summary>Notes for the supplier</summary>
-                <pre>{po.notes}</pre>
+                <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{po.notes}</pre>
               </details>
             )}
 
             <p>{poRecipientNote(po)}</p>
+            {po.mode === 'live' && !po.email_to ? (
+              <p className="form-error">No order email for {po.supplier_name}. Set it once from its Zoho contacts on the supplier&apos;s Ordering details.</p>
+            ) : null}
+            {po.supplier_id ? (
+              <p>
+                <a className="admin-link" href={`/admin/suppliers/${po.supplier_id}`}>
+                  {po.supplier_name} ordering details
+                </a>
+              </p>
+            ) : null}
 
             {po.error && (
               <p className="form-error">Error: {po.error}</p>
