@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { parseFreight } from '@/lib/supplierFreight';
 
 export default function AdminSupplierOrdering({ supplierId, initial }) {
   const router = useRouter();
@@ -71,10 +72,9 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   // Handle form submission
   async function handleSubmit(e) {
     e.preventDefault();
-    const freightText = String(freight || '').replace(/[$,\s]/g, '');
-    // Blank: send null so the backend clears the per-supplier amount and falls back to the standard. 0: no freight for this supplier.
-    const freightCents = freightText === '' ? null : Math.round(Number(freightText) * 100);
-    if (freightCents !== undefined && (!Number.isFinite(freightCents) || freightCents < 0 || freightCents > 100000)) {
+    // Blank: null (the standard freight applies); a number: cents, 0 = no freight for this supplier (lib/supplierFreight.js).
+    const { ok: freightOk, cents: freightCents } = parseFreight(freight);
+    if (!freightOk) {
       setError('Freight must be an amount from $0 to $1,000.');
       return;
     }
