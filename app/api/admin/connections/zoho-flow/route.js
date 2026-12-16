@@ -1,17 +1,8 @@
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { withAdminSession } from '@/lib/adminApi';
 import { fetchZohoFlow, saveZohoFlow } from '@/lib/api/adminZohoFlow';
-
-const FlowRequest = z.object({
-  flow_enabled: z.boolean().optional(),
-  writes_enabled: z.boolean().optional(),
-  mode: z.enum(['preview', 'test']).optional(),
-  functions: z.record(z.string().max(40), z.boolean()).optional(),
-  po_tax_id: z.string().regex(/^[0-9]{1,30}$/).optional(),
-  po_freight_account_id: z.string().regex(/^[0-9]{1,30}$/).optional(),
-});
+import { FlowRequest } from '@/lib/zohoFlowSchema';
 
 export const GET = withAdminSession(async ({ token }) => NextResponse.json(await fetchZohoFlow(token)));
 

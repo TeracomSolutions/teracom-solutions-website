@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { parseFreight } from '@/lib/supplierFreight';
 
 export default function AdminSupplierOrdering({ supplierId, initial }) {
   const router = useRouter();
@@ -17,24 +18,31 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
   const [autoSendPos, setAutoSendPos] = useState(initial?.auto_send_pos || false);
   const [contactId, setContactId] = useState(initial?.po_contact_person_id || '');
   const [contacts, setContacts] = useState(null);
-  const [freight, setFreight] = useState(initial?.po_freight_cents ? (initial.po_freight_cents / 100).toFixed(2) : '');
+  const [freight, setFreight] = useState(initial?.po_freight_cents != null ? (initial.po_freight_cents / 100).toFixed(2) : '');
 
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [findText, setFindText] = useState(initial?.name || '');
   const [found, setFound] = useState(null);
   const [finding, setFinding] = useState(false);
   const [findError, setFindError] = useState('');
 
-  // The people on this supplier's Zoho account, to choose who purchase orders go to.
-  useEffect(() => {
-    if (!initial?.zoho_vendor_id) return undefined;
-    let alive = true;
-    fetch(`/api/admin/suppliers/${supplierId}/ordering/zoho-contacts`)
+  // The people on this supplier's Zoho account, to choose who purchase orders go to. Zoho is the one place they are
+  // changed (Robert, 15 December 2026): here they are read only, with Refresh and a link to the vendor in Zoho.
+  function loadContacts() {
+    setContacts(null);
+    return fetch(`/api/admin/suppliers/${supplierId}/ordering/zoho-contacts`)
       .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => { if (alive) setContacts(ok ? data : { contacts: [], error: data.error || data.detail || 'Could not read the people from Zoho.' }); })
-      .catch(() => { if (alive) setContacts({ contacts: [], error: 'Could not read the people from Zoho.' }); });
-    return () => { alive = false; };
+      .then(({ ok, data }) => setContacts(ok ? data : { contacts: [], error: data.error || data.detail || 'Could not read the people from Zoho.' }))
+      .catch(() => setContacts({ contacts: [], error: 'Could not read the people from Zoho.' }));
+  }
+  useEffect(() => {
+    if (!initial?.zoho_vendor_id) return;
+    loadContacts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supplierId, initial?.zoho_vendor_id]);
+
 
   // Find in Zoho: search the vendors in Zoho Books and pick one, so nobody has to copy an ID out of Zoho.
   async function findInZoho() {
@@ -60,15 +68,13 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
     setFound(null);
     setMessage(`${vendor.name} picked. Check the purchase order email, then press Save.`);
   }
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
   // Handle form submission
   async function handleSubmit(e) {
     e.preventDefault();
-    const freightText = String(freight || '').replace(/[$,\s]/g, '');
-    const freightCents = freightText === '' ? 0 : Math.round(Number(freightText) * 100);
-    if (!Number.isFinite(freightCents) || freightCents < 0 || freightCents > 100000) {
+    // Blank: null (the standard freight applies); a number: cents, 0 = no freight for this supplier (lib/supplierFreight.js).
+    const { ok: freightOk, cents: freightCents } = parseFreight(freight);
+    if (!freightOk) {
       setError('Freight must be an amount from $0 to $1,000.');
       return;
     }
@@ -108,7 +114,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
         setPaperworkWording(data.paperwork_wording);
         setAutoSendPos(data.auto_send_pos);
         setContactId(data.po_contact_person_id || '');
-        setFreight(data.po_freight_cents ? (data.po_freight_cents / 100).toFixed(2) : '');
+        setFreight(data.po_freight_cents != null ? (data.po_freight_cents / 100).toFixed(2) : '');
 
         setMessage('Saved');
       } else {
@@ -169,7 +175,7 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             id="zohoVendorName"
             className="form-control"
             value={zohoVendorName}
-            onChange={(e) => setZohoVendorName(e.target.value)}
+            readOnly
           />
         </div>
 
@@ -180,18 +186,18 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             id="zohoVendorId"
             className="form-control"
             value={zohoVendorId}
-            onChange={(e) => setZohoVendorId(e.target.value)}
+            readOnly
           />
         </div>
 
         <div className="mb-3">
-          <label htmlFor="poEmail" className="form-label">Purchase order email</label>
+          <label htmlFor="poEmail" className="form-label">Purchase order email (from the person chosen below)</label>
           <input
             type="email"
             id="poEmail"
             className="form-control"
             value={poEmail}
-            onChange={(e) => setPoEmail(e.target.value)}
+            readOnly
           />
         </div>
 
@@ -237,14 +243,27 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
           ) : contacts.error ? (
             <div className="form-error">{contacts.error}</div>
           ) : (
-            <select id="poContact" className="form-control" value={contactId} onChange={(e) => setContactId(e.target.value)}>
-              <option value="">The purchase order email above</option>
+            <div id="poContact" role="radiogroup" aria-label="Send purchase orders to">
+              {contacts.chosen_missing || (contactId && !(contacts.contacts || []).some((p) => p.id === contactId)) ? (
+                <div className="form-error" role="alert">The person chosen before is no longer on this supplier&apos;s Zoho vendor. Nothing is sent until you choose again and Save.</div>
+              ) : !contactId && (contacts.contacts || []).length ? (
+                <div className="form-error" role="alert">No person is chosen for purchase orders yet. Choose who receives them, then Save.</div>
+              ) : null}
               {(contacts.contacts || []).map((p) => (
-                <option key={p.id} value={p.id} disabled={!p.email}>{p.name}{p.email ? ` (${p.email})` : ' (no email in Zoho)'}{p.primary ? ', primary' : ''}</option>
+                <label key={p.id} className="form-check" style={{ display: 'block' }}>
+                  <input type="radio" name="poContact" className="form-check-input" value={p.id} disabled={!p.email}
+                    checked={contactId === p.id} onChange={() => { setContactId(p.id); if (p.email) setPoEmail(p.email); }} />{' '}
+                  {p.name || p.email}{p.email ? ` (${p.email})` : ' (no email in Zoho)'}{p.primary ? ', primary in Zoho' : ''}
+                </label>
               ))}
-            </select>
+              {(contacts.contacts || []).length === 0 ? <div className="admin-muted">No people on this vendor in Zoho yet. Add them in Zoho, then Refresh.</div> : null}
+              <div className="admin-actions">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={loadContacts}>Refresh from Zoho</button>
+                {contacts.zoho_url ? <a className="btn btn-secondary btn-sm" href={contacts.zoho_url} target="_blank" rel="noopener noreferrer">Open in Zoho</a> : null}
+              </div>
+            </div>
           )}
-          <div className="admin-muted">The person on the supplier&apos;s Zoho account each purchase order is for. It is emailed to them, and their address becomes the purchase order email. Press Save after choosing.</div>
+          <div className="admin-muted">One person on the supplier&apos;s Zoho account gets each purchase order. Contacts are changed in Zoho only: fix them there, then Refresh. Press Save after choosing.</div>
         </div>
 
         <div className="mb-3">
@@ -254,11 +273,11 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             inputMode="decimal"
             id="poFreight"
             className="form-control"
-            placeholder="for example 25.00; blank for none"
+            placeholder="blank = the standard freight; 0 = none"
             value={freight}
             onChange={(e) => setFreight(e.target.value)}
           />
-          <div className="admin-muted">Added to every purchase order to this supplier as a Freight line, booked to the freight account chosen on System &gt; Connections, Zoho order flow. It is an estimate: the supplier tells us if it is different.</div>
+          <div className="admin-muted">Added to every purchase order to this supplier as a Freight line, using the freight item chosen on System &gt; Connections, Zoho order flow. It is an estimate: the supplier tells us if it is different.</div>
         </div>
 
         <div className="mb-3">
