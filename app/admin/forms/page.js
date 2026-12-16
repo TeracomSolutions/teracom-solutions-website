@@ -18,8 +18,8 @@ export const metadata = {
 
 const STATUS_LABELS = { new: 'New', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' };
 
-// Always uses Australia/Melbourne so server-rendered HTML matches the browser
-// during hydration. The user's configured zone is applied only after hydration.
+// Fixed to Australia/Melbourne so server-rendered HTML matches the browser
+// during hydration. This is a server component; the zone is never hydrated.
 const when = (value) =>
   value ? new Date(value).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 

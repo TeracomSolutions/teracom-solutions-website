@@ -4,13 +4,16 @@ import AdminDashboard from '@/components/AdminDashboard';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminShell from '@/components/AdminShell';
 import { requireAdminToken } from '@/lib/adminPage';
+import { staffMe } from '@/lib/api/adminAuth';
 
 export const metadata = {
   title: retitle('Dashboard|Teracom Solutions', BRAND),
 };
 
 export default async function AdminDashboardPage() {
-  await requireAdminToken();
+  const token = await requireAdminToken();
+  const me = await staffMe(token).catch(() => null);
+  const is_admin = me?.staff_role === 'platform_admin';
 
   return (
     <AdminShell>
@@ -34,7 +37,7 @@ export default async function AdminDashboardPage() {
 
       <p className="lead">The health of every area at a glance. Click a tile to open it.</p>
 
-      <AdminDashboard />
+      {is_admin ? <AdminDashboard /> : <p>Your role does not include the Dashboard. Ask an administrator.</p>}
     </AdminShell>
   );
 }
