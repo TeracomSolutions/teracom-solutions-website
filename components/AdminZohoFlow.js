@@ -187,7 +187,7 @@ export default function AdminZohoFlow({ initial }) {
 
       <h3>Freight account for purchase orders</h3>
       <p className="admin-muted" style={{ marginTop: 0 }}>
-        The cost account the Freight line on purchase orders is booked to. The freight item chosen above must exist in Zoho and will book to its own account; this setting covers suppliers that still use a per-supplier freight amount on their Ordering details.
+        Used only when no freight item is chosen above: the Freight line on a purchase order is then booked to this account. With a freight item, the line books to that item's own account in Zoho.
       </p>
       {accounts === null ? (
         <p className="admin-muted">Reading the accounts from Zoho Books...</p>
@@ -209,7 +209,7 @@ export default function AdminZohoFlow({ initial }) {
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </select>
-          {!state.po_freight_account ? <span className="admin-muted"> Not chosen: needed before a supplier with freight can have a purchase order created.</span> : null}
+          {!state.po_freight_account ? <span className="admin-muted"> Not chosen: needed only if no freight item is chosen above.</span> : null}
         </p>
       )}
 

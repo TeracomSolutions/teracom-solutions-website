@@ -246,6 +246,8 @@ export default function AdminSupplierOrdering({ supplierId, initial }) {
             <div id="poContact" role="radiogroup" aria-label="Send purchase orders to">
               {contacts.chosen_missing || (contactId && !(contacts.contacts || []).some((p) => p.id === contactId)) ? (
                 <div className="form-error" role="alert">The person chosen before is no longer on this supplier&apos;s Zoho vendor. Nothing is sent until you choose again and Save.</div>
+              ) : !contactId && (contacts.contacts || []).length ? (
+                <div className="form-error" role="alert">No person is chosen for purchase orders yet. Choose who receives them, then Save.</div>
               ) : null}
               {(contacts.contacts || []).map((p) => (
                 <label key={p.id} className="form-check" style={{ display: 'block' }}>
