@@ -15,8 +15,8 @@ export const metadata = {
   title: retitle('Form|Teracom Solutions', BRAND),
 };
 
-// Fixed to Australia/Melbourne so server-rendered HTML matches the browser
-// during hydration. This is a server component; the zone is never hydrated.
+// Fixed to Australia/Melbourne. This is a server component; the formatted text
+// is rendered once and never re-evaluated in the browser.
 const when = (value) =>
   value ? new Date(value).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 

@@ -12,7 +12,15 @@ export const metadata = {
 
 export default async function AdminDashboardPage() {
   const token = await requireAdminToken();
-  const me = await staffMe(token).catch(() => null);
+
+  let me = null;
+  let accessError = false;
+  try {
+    me = await staffMe(token);
+  } catch {
+    accessError = true;
+  }
+
   const is_admin = me?.staff_role === 'platform_admin';
 
   return (
@@ -37,7 +45,7 @@ export default async function AdminDashboardPage() {
 
       <p className="lead">The health of every area at a glance. Click a tile to open it.</p>
 
-      {is_admin ? <AdminDashboard /> : <p>Your role does not include the Dashboard. Ask an administrator.</p>}
+      {accessError ? <p className="form-error" role="alert">Could not check your access. Try again later.</p> : is_admin ? <AdminDashboard /> : <p>Your role does not include the Dashboard. Ask an administrator.</p>}
     </AdminShell>
   );
 }
