@@ -37,6 +37,8 @@ export default function AdminZohoFlow({ initial }) {
   const [message, setMessage] = useState('');
   const [taxes, setTaxes] = useState(null);
   const [accounts, setAccounts] = useState(null);
+  const [freightSku, setFreightSku] = useState(initial?.po_freight_item?.sku || initial?.po_freight_item_default_sku || 'TS-FREIGHT');
+  const [standardFreight, setStandardFreight] = useState(((initial?.po_freight_default_cents ?? 2500) / 100).toFixed(2));
 
   // GST codes from Zoho Books, for purchase order lines (Zoho refuses a purchase order line without one).
   useEffect(() => {
@@ -156,9 +158,36 @@ export default function AdminZohoFlow({ initial }) {
         </p>
       )}
 
+      <h3>Freight on purchase orders</h3>
+      <p className="admin-muted" style={{ marginTop: 0 }}>
+        Freight is added as the Zoho freight item, so it books to that item&apos;s account. Each supplier can have its own amount on its Ordering details; the standard is used for every supplier without one.
+      </p>
+      <p style={{ margin: '10px 0' }}>
+        <label>Freight item SKU in Zoho{' '}
+          <input type="text" value={freightSku} disabled={busy} onChange={(e) => setFreightSku(e.target.value)} style={{ width: 160 }} />
+        </label>{' '}
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy || !freightSku.trim()}
+          onClick={() => change({ po_freight_item_sku: freightSku.trim() }, 'Freight is added as the Zoho item ' + freightSku.trim() + '.')}>Use this item</button>
+        {state.po_freight_item ? <span className="admin-muted"> Using {state.po_freight_item.name} ({state.po_freight_item.sku}).</span>
+          : <span className="form-error"> Not chosen yet.</span>}
+      </p>
+      <p style={{ margin: '10px 0' }}>
+        <label>Standard freight per purchase order ($, ex GST){' '}
+          <input type="text" inputMode="decimal" value={standardFreight} disabled={busy} onChange={(e) => setStandardFreight(e.target.value)} style={{ width: 100 }} />
+        </label>{' '}
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+          onClick={() => {
+            const text = String(standardFreight).replace(/[$,\s]/g, '');
+            if (!text.length) { setError('Please enter a standard freight amount.'); return; }
+            const cents = Math.round(Number(text) * 100);
+            if (!Number.isFinite(cents) || cents < 0 || cents > 100000) { setError('Standard freight must be from $0 to $1,000.'); return; }
+            change({ po_freight_default_cents: cents }, 'Standard freight is now $' + (cents / 100).toFixed(2) + ' per purchase order.');
+          }}>Save standard</button>
+      </p>
+
       <h3>Freight account for purchase orders</h3>
       <p className="admin-muted" style={{ marginTop: 0 }}>
-        The cost account the Freight line on purchase orders is booked to, for suppliers with freight set on their Ordering details.
+        Used only when no freight item is chosen above: the Freight line on a purchase order is then booked to this account. With a freight item, the line books to that item&apos;s own account in Zoho.
       </p>
       {accounts === null ? (
         <p className="admin-muted">Reading the accounts from Zoho Books...</p>
@@ -180,7 +209,7 @@ export default function AdminZohoFlow({ initial }) {
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </select>
-          {!state.po_freight_account ? <span className="admin-muted"> Not chosen: needed before a supplier with freight can have a purchase order created.</span> : null}
+          {!state.po_freight_account ? <span className="admin-muted"> Not chosen: needed only if no freight item is chosen above.</span> : null}
         </p>
       )}
 
