@@ -8,7 +8,7 @@ import AdminShell from '@/components/AdminShell';
 import { fetchFormDelivery, fetchFormEdits, fetchFormSubmissions } from '@/lib/api/forms';
 import { hasEdits } from '@/lib/onlineForms/edits';
 import { isSessionError, requireAdminToken } from '@/lib/adminPage';
-import { adminZone, setAdminZone } from '@/lib/adminFormat';
+import { setAdminZone } from '@/lib/adminFormat';
 import { zoneFor } from '@/lib/api/adminTime';
 import { ONLINE_FORMS } from '@/lib/onlineForms';
 
@@ -18,8 +18,10 @@ export const metadata = {
 
 const STATUS_LABELS = { new: 'New', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' };
 
+// Fixed to Australia/Melbourne. This is a server component; the formatted text
+// is rendered once and never re-evaluated in the browser.
 const when = (value) =>
-  value ? new Date(value).toLocaleString('en-AU', { timeZone: adminZone(), timeZoneName: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  value ? new Date(value).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 
 // Forms customers fill in and sign on the website (lib/onlineForms), newest first.
 export default async function AdminFormsPage({ searchParams }) {

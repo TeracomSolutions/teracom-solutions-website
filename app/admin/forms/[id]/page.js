@@ -7,7 +7,7 @@ import AdminFormStatus from '@/components/AdminFormStatus';
 import AdminShell from '@/components/AdminShell';
 import { fetchFormSubmission } from '@/lib/api/forms';
 import { isSessionError, requireAdminToken } from '@/lib/adminPage';
-import { adminZone, setAdminZone } from '@/lib/adminFormat';
+import { setAdminZone } from '@/lib/adminFormat';
 import { zoneFor } from '@/lib/api/adminTime';
 import { KIND_LABELS, describeDestination } from '@/lib/formRouting';
 
@@ -15,8 +15,10 @@ export const metadata = {
   title: retitle('Form|Teracom Solutions', BRAND),
 };
 
+// Fixed to Australia/Melbourne. This is a server component; the formatted text
+// is rendered once and never re-evaluated in the browser.
 const when = (value) =>
-  value ? new Date(value).toLocaleString('en-AU', { timeZone: adminZone(), timeZoneName: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  value ? new Date(value).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 
 // One form a customer filled in and signed: the answers, the agreement, the files and its status.
 export default async function AdminFormPage({ params }) {

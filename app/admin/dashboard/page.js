@@ -3,14 +3,27 @@ import { BRAND, retitle } from '@/lib/brand';
 import AdminDashboard from '@/components/AdminDashboard';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminShell from '@/components/AdminShell';
-import { requireAdminToken } from '@/lib/adminPage';
+import { redirect } from 'next/navigation';
+import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { staffMe } from '@/lib/api/adminAuth';
 
 export const metadata = {
   title: retitle('Dashboard|Teracom Solutions', BRAND),
 };
 
 export default async function AdminDashboardPage() {
-  await requireAdminToken();
+  const token = await requireAdminToken();
+
+  let me = null;
+  let accessError = false;
+  try {
+    me = await staffMe(token);
+  } catch (err) {
+    if (isSessionError(err)) redirect('/admin/login');
+    accessError = true;
+  }
+
+  const is_admin = me?.staff_role === 'platform_admin';
 
   return (
     <AdminShell>
@@ -34,7 +47,7 @@ export default async function AdminDashboardPage() {
 
       <p className="lead">The health of every area at a glance. Click a tile to open it.</p>
 
-      <AdminDashboard />
+      {accessError ? <p className="form-error" role="alert">Could not check your access. Try again later.</p> : is_admin ? <AdminDashboard /> : <p>Your role does not include the Dashboard. Ask an administrator.</p>}
     </AdminShell>
   );
 }
