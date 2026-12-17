@@ -7,8 +7,6 @@ import AdminShell from '@/components/AdminShell';
 import { fetchFormEdits } from '@/lib/api/forms';
 import { hasEdits } from '@/lib/onlineForms/edits';
 import { isSessionError, requireAdminToken } from '@/lib/adminPage';
-import { setAdminZone } from '@/lib/adminFormat';
-import { zoneFor } from '@/lib/api/adminTime';
 import { ONLINE_FORMS } from '@/lib/onlineForms';
 
 export const metadata = {
@@ -22,7 +20,6 @@ const when = (value) =>
 // with a preview and lets an administrator change its wording, questions and agreement.
 export default async function AdminFormTemplatesPage() {
   const token = await requireAdminToken();
-  setAdminZone(await zoneFor(token));
 
   let edits = null;
   try {
