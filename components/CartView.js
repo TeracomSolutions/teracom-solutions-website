@@ -101,7 +101,8 @@ export default function CartView({ isMember = false, customer = null, savedPostc
   // Members only, matching the field below: a code left in storage from a
   // previous session must not put a discount line on a guest cart that has
   // no way to apply or remove it.
-  const discountCents = isMember && coupon ? Math.min(coupon.discountCents || 0, subtotalCents) : 0;
+  // Only an amount worked out for this subtotal: after a cart change CouponField asks again.
+  const discountCents = isMember && coupon?.subtotalCents === subtotalCents ? Math.min(coupon.discountCents || 0, subtotalCents) : 0;
   const totalCents = subtotalCents - discountCents + (needsShipping ? shippingCents : 0);
   const gstCents = Math.round(totalCents / 11);
   const [loading, setLoading] = useState(false);
@@ -284,7 +285,7 @@ export default function CartView({ isMember = false, customer = null, savedPostc
                   which is not the RRP a guest's cart is showing. */}
               {needsShipping ? <CartDelivery lines={lines} savedPostcode={savedPostcode} onQuote={setFreight} /> : null}
 
-              {isMember ? <CouponField /> : null}
+              {isMember ? <CouponField subtotalCents={subtotalCents} /> : null}
 
               {!isMember ? (
                 <div className="cart-member-note">

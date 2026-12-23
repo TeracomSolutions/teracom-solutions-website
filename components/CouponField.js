@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tag, X } from 'lucide-react';
 
 import { useCart } from '@/lib/cart-context';
@@ -12,11 +12,51 @@ import { useCart } from '@/lib/cart-context';
 // code that expires between here and payment is caught there rather than
 // quietly honoured.
 
-export default function CouponField({ onApplied }) {
+// How long the cart must sit still before a code is priced again, so a run of quantity clicks asks once.
+const RECHECK_DELAY_MS = 800;
+
+function askCoupon(code, lines) {
+  return fetch('/api/cart/coupon', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      code,
+      items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+    }),
+  });
+}
+
+export default function CouponField({ subtotalCents, onApplied }) {
   const { lines, coupon, applyCoupon, clearCoupon } = useCart();
   const [code, setCode] = useState('');
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
+  const [unchecked, setUnchecked] = useState(false);
+
+  // A code is worth what this cart earns, not what the cart it was typed into earned.
+  useEffect(() => {
+    if (!coupon || coupon.subtotalCents === subtotalCents) return undefined;
+    let current = true;
+    const timer = setTimeout(async () => {
+      setUnchecked(false);
+      const res = await askCoupon(coupon.code, lines).catch(() => null);
+      const data = res?.ok ? await res.json().catch(() => null) : null;
+      if (!current) return;
+      if (data?.valid) {
+        applyCoupon({ code: data.code, label: data.label, discountCents: data.discount_cents, subtotalCents });
+      } else if (data) {
+        setError(`${coupon.code} was removed. ${data.reason || 'It is not valid for this cart.'}`);
+        clearCoupon();
+      } else {
+        // Our check failed, not the code: keep it, and checkout works it out.
+        setUnchecked(true);
+      }
+    }, RECHECK_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [coupon, subtotalCents, lines, applyCoupon, clearCoupon]);
 
   async function handleApply(event) {
     event.preventDefault();
@@ -26,14 +66,7 @@ export default function CouponField({ onApplied }) {
 
     setStatus('checking');
     try {
-      const res = await fetch('/api/cart/coupon', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: entered,
-          items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
-        }),
-      });
+      const res = await askCoupon(entered, lines);
       const data = await res.json().catch(() => ({}));
 
       if (!data.valid) {
@@ -42,7 +75,7 @@ export default function CouponField({ onApplied }) {
         return;
       }
 
-      applyCoupon({ code: data.code, label: data.label, discountCents: data.discount_cents });
+      applyCoupon({ code: data.code, label: data.label, discountCents: data.discount_cents, subtotalCents });
       onApplied?.(data);
       setCode('');
       setStatus('idle');
@@ -57,7 +90,12 @@ export default function CouponField({ onApplied }) {
       <div className="coupon-applied">
         <Tag size={16} strokeWidth={1.9} aria-hidden="true" focusable="false" />
         <span className="coupon-applied-text">
-          <strong>{coupon.code}</strong> applied — {coupon.label}
+          <strong>{coupon.code}</strong>{' '}
+          {coupon.subtotalCents === subtotalCents
+            ? `applied — ${coupon.label}`
+            : unchecked
+              ? 'could not be checked just now. It is checked again at checkout.'
+              : 'is being worked out for this cart…'}
         </span>
         <button
           type="button"
