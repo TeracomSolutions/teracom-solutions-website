@@ -60,7 +60,7 @@ export async function POST(req) {
   const pricing = { id: customer.id, tier: customer.pricing_tier || null };
   let totalCents = 0;
   let unpriced = 0;
-  const rows = body.lines.flatMap((line) => {
+  const priced = body.lines.flatMap((line) => {
     const part = partLine(line.key);
     if (!part) return [];
     const product = line.productId ? byId.get(line.productId) || null : null;
@@ -69,8 +69,14 @@ export async function POST(req) {
     if (lineCents === null) {
       if (line.qty > 0) unpriced += 1;
     } else totalCents += lineCents;
-    return [{ ...part, qty: line.qty, metres: line.metres ? Math.round(line.metres) : 0, product: product ? { name: product.name, sku: product.sku } : null, lineCents }];
+    // A chosen product that is gone or has no price is named, and the line says it is not in the total.
+    let named = null;
+    if (product) named = { name: lineCents === null ? `${product.name}, no store price, not in the total` : product.name, sku: product.sku };
+    else if (line.productId) named = { name: `product ${line.productId.replace(/\s+/g, ' ')}, no longer in the store, not in the total` };
+    return [{ ...part, qty: line.qty, metres: line.metres ? Math.round(line.metres) : 0, product: named, lineCents }];
   });
+  // The lines left out of the total go first, so a long list cannot lose them.
+  const rows = [...priced.filter((row) => row.lineCents === null), ...priced.filter((row) => row.lineCents !== null)];
   if (!rows.length) return NextResponse.json({ error: 'The parts list is empty.' }, { status: 400 });
 
   const phone = body.phone || customer.phone || '';

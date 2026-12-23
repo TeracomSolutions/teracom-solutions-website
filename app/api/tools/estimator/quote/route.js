@@ -30,19 +30,39 @@ export async function POST(req) {
 
   const priced = priceEstimate(parsed.data.estimate, await getAllProducts(), who.pricing);
   const byId = new Map(priced.sections.flatMap((s) => s.lines).filter((l) => l.type === 'product').map((l) => [l.productId, l]));
-  const items = materialsList(priced).filter((item) => !item.unavailable);
-  if (!items.length) return NextResponse.json({ error: 'There are no store products in this estimate yet.' }, { status: 400 });
+  const items = materialsList(priced);
+  if (items.every((item) => item.unavailable)) return NextResponse.json({ error: 'There are no store products in this estimate yet.' }, { status: 400 });
 
   let totalCents = 0;
-  const rows = items.map((item) => {
+  let gone = 0;
+  let unpriced = 0;
+  const lines = items.map((item) => {
     const unit = byId.get(item.productId)?.unitCents;
     const line = typeof unit === 'number' ? unit * item.qty : null;
-    if (line !== null) totalCents += line;
+    let note;
+    if (item.unavailable) {
+      gone += 1;
+      note = 'no longer in the store, not in the total';
+    } else if (line === null) {
+      unpriced += 1;
+      note = 'no store price, not in the total';
+    } else {
+      totalCents += line;
+      note = `${money(line)} inc GST at their price`;
+    }
+    // The name of a product no longer in the store is the one in the customer's estimate, kept to one line.
+    const name = item.name.replace(/\s+/g, ' ');
+    const sku = item.sku.replace(/\s+/g, ' ');
     return {
-      label: item.sku || item.name,
-      text: `${item.qty} x ${item.sku ? `${item.sku} ` : ''}${item.name}${line !== null ? ` (${money(line)} inc GST at their price)` : ''}`,
+      counted: line !== null,
+      label: sku || name || item.productId,
+      text: `${item.qty} x ${[sku, name].filter(Boolean).join(' ') || item.productId} (${note})`,
     };
   });
+  // The lines left out of the total go first, so a long list cannot lose them.
+  const rows = [...lines.filter((l) => !l.counted), ...lines.filter((l) => l.counted)];
+  const count = (n, what) => (n ? `${n} ${n === 1 ? 'line' : 'lines'} ${what}` : '');
+  const left = [count(unpriced, 'with no store price'), count(gone, 'no longer in the store')].filter(Boolean).join(', ');
   const phone = parsed.data.phone || customer.phone || '';
   const head = [
     'Materials quote request from the Estimator.',
@@ -51,7 +71,7 @@ export async function POST(req) {
     phone ? `Phone: ${phone}` : '',
     parsed.data.notes ? `\nNotes from the customer:\n${parsed.data.notes}` : '',
   ].filter(Boolean);
-  const message = quoteMessage(head, `Materials at their store price: ${money(totalCents)} inc GST`, rows);
+  const message = quoteMessage(head, `Materials at their store price: ${money(totalCents)} inc GST${left ? ` (not in this total: ${left})` : ''}`, rows);
 
   try {
     await submitLead({
