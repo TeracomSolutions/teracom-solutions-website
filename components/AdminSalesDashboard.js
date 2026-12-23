@@ -10,6 +10,8 @@ export default function AdminSalesDashboard() {
   const [range, setRange] = useState('30d');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  // The period on screen. null while "Choose dates" is waiting for both dates and Show.
+  const [period, setPeriod] = useState({ range: '30d' });
   const [compare, setCompare] = useState('previous');
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
@@ -20,6 +22,8 @@ export default function AdminSalesDashboard() {
 
   // Load summary and orders
   const loadSummaryAndOrders = useCallback(async () => {
+    if (!period) return;
+    const { range, start = '', end = '' } = period;
     setLoading(true);
     setError('');
 
@@ -50,7 +54,7 @@ export default function AdminSalesDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [range, start, end, compare, page, q]);
+  }, [period, compare, page, q]);
 
   useEffect(() => {
     loadSummaryAndOrders();
@@ -60,7 +64,8 @@ export default function AdminSalesDashboard() {
     const { name, value } = e.target;
     if (name === 'range') {
       setRange(value);
-      // Reset start and end when range changes to custom
+      setPage(1);
+      setPeriod(value === 'custom' ? null : { range: value });
       if (value !== 'custom') {
         setStart('');
         setEnd('');
@@ -76,8 +81,8 @@ export default function AdminSalesDashboard() {
   };
 
   const handleShowClick = () => {
-    // When showing custom dates, trigger reload
-    loadSummaryAndOrders();
+    setPage(1);
+    setPeriod({ range, start, end });
   };
 
   const handleSearch = (e) => {
@@ -245,14 +250,42 @@ export default function AdminSalesDashboard() {
     return toCsv(headers, rows);
   };
 
-  if (loading) {
-    return <div className="admin-card">Loading...</div>;
-  }
+  // Period, comparison and export: one bar above the snapshot. It always stays, so the period can be changed after an error.
+  const filterBar = (
+    <div className="snap-bar">
+      <div className="snap-filters">
+        <select name="range" value={range} onChange={handleFilterChange} className="admin-select" aria-label="Period">
+          {PRESETS.map(preset => (
+            <option key={preset.key} value={preset.key}>{preset.label}</option>
+          ))}
+        </select>
+        {range === 'custom' && (
+          <>
+            <input type="date" name="start" value={start} onChange={handleFilterChange} aria-label="From" />
+            <input type="date" name="end" value={end} onChange={handleFilterChange} aria-label="To" />
+            <button type="button" className="btn btn-primary btn-sm" disabled={!start || !end} onClick={handleShowClick}>Show</button>
+          </>
+        )}
+        <select name="compare" value={compare} onChange={handleCompareChange} className="admin-select" aria-label="Compare with">
+          {COMPARISONS.map(comp => (
+            <option key={comp.key} value={comp.key}>{comp.label}</option>
+          ))}
+        </select>
+      </div>
+      <button type="button" className="btn btn-primary btn-sm" disabled={!period || loading || Boolean(error)} onClick={() => downloadCsv(generateOrdersCsv(), 'sales-orders.csv')}>
+        Export orders CSV
+      </button>
+    </div>
+  );
 
-  if (error) {
+  if (!period || loading || error) {
     return (
-      <div className="admin-card">
-        <p className="form-error">{error}</p>
+      <div>
+        {filterBar}
+        <div className="admin-card">
+          {!period ? <p className="admin-muted">Choose a start and an end date, then press Show.</p>
+            : loading ? 'Loading...' : <p className="form-error" role="alert">{error}</p>}
+        </div>
       </div>
     );
   }
@@ -267,31 +300,7 @@ export default function AdminSalesDashboard() {
 
   return (
     <div>
-      {/* Period, comparison and export: one bar above the snapshot */}
-      <div className="snap-bar">
-        <div className="snap-filters">
-          <select name="range" value={range} onChange={handleFilterChange} className="admin-select" aria-label="Period">
-            {PRESETS.map(preset => (
-              <option key={preset.key} value={preset.key}>{preset.label}</option>
-            ))}
-          </select>
-          {range === 'custom' && (
-            <>
-              <input type="date" name="start" value={start} onChange={handleFilterChange} aria-label="From" />
-              <input type="date" name="end" value={end} onChange={handleFilterChange} aria-label="To" />
-              <button type="button" className="btn btn-primary btn-sm" onClick={handleShowClick}>Show</button>
-            </>
-          )}
-          <select name="compare" value={compare} onChange={handleCompareChange} className="admin-select" aria-label="Compare with">
-            {COMPARISONS.map(comp => (
-              <option key={comp.key} value={comp.key}>{comp.label}</option>
-            ))}
-          </select>
-        </div>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => downloadCsv(generateOrdersCsv(), 'sales-orders.csv')}>
-          Export orders CSV
-        </button>
-      </div>
+      {filterBar}
 
       <AdminSalesSnapshot summary={summary} orders={orders} openDetail={openDetail} />
 
