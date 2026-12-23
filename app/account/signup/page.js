@@ -12,6 +12,9 @@ import { BadgePercent, ReceiptText, ShieldCheck, ShoppingCart, UserPlus, Wrench 
 // A verification question is good for 5 minutes; a new one is loaded just before that.
 const QUESTION_MS = 290 * 1000;
 const ANSWER_NEW = 'Please answer the new verification question.';
+const ANSWER_CLEARED = `The question was renewed, so your answer was cleared. ${ANSWER_NEW}`;
+const NOT_LOADED = 'Unable to load the verification question. Press "Create account" to try again.';
+const SLOW_MS = 30 * 1000; // a question still on its way after this may be asked for again
 
 export default function CustomerSignupPage() {
   const router = useRouter();
@@ -24,9 +27,9 @@ export default function CustomerSignupPage() {
   const [city, setCity] = useState('');
   const [state, setState] = useState('NSW');
   const [postcode, setPostcode] = useState('');
-  const [captcha, setCaptcha] = useState({ question: null, token: '', until: 0 }); // no token until one is loaded
-  const captchaLoad = useRef(0);
-  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  // No token until a question is loaded. pressed: the person pressed the button and must be told about a new question.
+  const [captcha, setCaptcha] = useState({ question: null, token: '', until: 0, answer: '', note: '', loading: true, pressed: false });
+  const captchaLoads = useRef({ asked: 0, shown: 0, slowAt: 0 });
   const [phone, setPhone] = useState('');
   const [accountType, setAccountType] = useState('individual');
   const [company, setCompany] = useState('');
@@ -38,7 +41,11 @@ export default function CustomerSignupPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const loadCaptcha = useCallback(async () => {
-    const load = ++captchaLoad.current;
+    const loads = captchaLoads.current;
+    if (Date.now() < loads.slowAt) return; // one is on its way: asking again would throw it away
+    const load = ++loads.asked;
+    loads.slowAt = Date.now() + SLOW_MS;
+    setCaptcha((shown) => ({ ...shown, loading: true }));
     const until = Date.now() + QUESTION_MS;
     let next = { question: null, token: '', until };
     try {
@@ -48,27 +55,35 @@ export default function CustomerSignupPage() {
     } catch {
       // Shown below, the same as an answer that is not ok.
     }
-    if (load !== captchaLoad.current) return; // a newer question was asked for
-    setCaptcha(next);
-    setCaptchaAnswer('');
-    if (!next.token) setError((shown) => (shown && shown !== ANSWER_NEW ? shown : 'Unable to load the verification question.'));
+    if (load <= loads.shown || (!next.token && load !== loads.asked)) return; // another one is shown or still coming
+    loads.slowAt = 0;
+    if (next.token) loads.shown = loads.asked;
+    setCaptcha((shown) => {
+      const renewed = shown.answer ? ANSWER_CLEARED : shown.pressed ? ANSWER_NEW : '';
+      return { ...next, answer: '', note: next.token ? renewed : NOT_LOADED, loading: false, pressed: false };
+    });
   }, []);
 
   useEffect(() => {
     // The first question at once, and each next one when the last is due to end.
     const timer = setTimeout(loadCaptcha, Math.max(0, captcha.until - Date.now()));
     return () => clearTimeout(timer);
-  }, [captcha, loadCaptcha]);
+  }, [captcha.until, loadCaptcha]);
+
+  // On the press itself, because the browser stops a form with an empty box before handleSubmit runs.
+  function askedForNewQuestion() {
+    // A computer that slept wakes with an old question: ask a new one instead of failing the sign-up.
+    if (captcha.token && Date.now() < captcha.until) return false;
+    setCaptcha((shown) => ({ ...shown, question: null, token: '', note: '', pressed: true }));
+    loadCaptcha();
+    return true;
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (!captcha.token || Date.now() >= captcha.until) {
-      // A computer that slept wakes with an old question: ask a new one instead of failing the sign-up.
-      setError(ANSWER_NEW);
-      loadCaptcha();
-      return;
-    }
+    if (askedForNewQuestion()) return;
+    setCaptcha((shown) => ({ ...shown, note: '' }));
     setSubmitting(true);
 
     try {
@@ -86,7 +101,7 @@ export default function CustomerSignupPage() {
           shipping_state: state,
           shipping_postcode: postcode,
           captcha_token: captcha.token,
-          captcha_answer: captchaAnswer,
+          captcha_answer: captcha.answer,
           phone,
           account_type: accountType,
           company: accountType === 'business' ? company : '',
@@ -315,23 +330,23 @@ export default function CustomerSignupPage() {
             </fieldset>
 
             <div style={{ marginBottom: '16px' }}>
-              <label>{captcha.question ? `What is ${captcha.question}?` : 'Loading verification question...'}</label>
+              <label>{captcha.question ? `What is ${captcha.question}?` : captcha.loading ? 'Loading verification question...' : 'Verification question (not loaded)'}</label>
               <input
                 type="text"
-                required
-                value={captchaAnswer}
-                onChange={(e) => setCaptchaAnswer(e.target.value)}
+                required={Boolean(captcha.token)}
+                value={captcha.answer}
+                onChange={(e) => setCaptcha((shown) => ({ ...shown, answer: e.target.value }))}
                 style={{ display: 'block', width: '100%' }}
               />
             </div>
 
-            {error && (
+            {(error || captcha.note) && (
               <p className="form-error" role="alert">
-                {error}
+                {[error, captcha.note].filter(Boolean).join(' ')}
               </p>
             )}
 
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
+            <button type="submit" className="btn btn-primary" disabled={submitting} onClick={askedForNewQuestion}>
               {submitting ? 'Creating account…' : 'Create account'}
             </button>
           </form>
