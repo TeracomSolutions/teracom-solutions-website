@@ -83,7 +83,7 @@ function Progress({ current }) {
 }
 
 export default function CartView({ isMember = false, customer = null, savedPostcode = '' }) {
-  const { lines, totalItems, totalCents: rrpTotalCents, updateQuantity, removeItem, coupon } = useCart();
+  const { lines, totalItems, totalCents: rrpTotalCents, updateQuantity, removeItem, coupon, state } = useCart();
   // Signed-in customers see the member price they'll actually be charged at
   // checkout; everyone else sees RRP (the cookie is only a display hint --
   // /api/checkout/cart verifies the session before charging).
@@ -127,7 +127,30 @@ export default function CartView({ isMember = false, customer = null, savedPostc
     window.location.href = '/checkout';
   }
 
-  if (lines.length === 0) {
+  if (state === 'loading' || state === 'unavailable') {
+    return (
+      <main id="main-content" className="cart-page">
+        <section className="section">
+          <div className="container cart-hero">
+            <div>
+              <span className="eyebrow">Your cart</span>
+              {state === 'loading' ? (
+                <h1 role="status">Loading your cart…</h1>
+              ) : (
+                <>
+                  <h1>We could not load your cart.</h1>
+                  <p className="lead" role="alert">Your items are still saved on this device. Please refresh the page in a moment.</p>
+                </>
+              )}
+            </div>
+            <CartArt />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (state === 'empty') {
     return (
       <main id="main-content" className="cart-page">
         <section className="section">
