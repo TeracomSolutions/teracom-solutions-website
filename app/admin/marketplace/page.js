@@ -22,6 +22,7 @@ export default async function AdminMarketplacePage({ searchParams }) {
   let status = null;
   let suppliers = [];
   let connections = [];
+  let connectionsRefused = false;
 
   try {
     status = await fetchMarketplaceStatus(token);
@@ -40,6 +41,7 @@ export default async function AdminMarketplacePage({ searchParams }) {
     connections = await fetchMarketplaceConnections(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    connectionsRefused = isAccessError(err);
   }
 
   let notice = null;
@@ -59,7 +61,7 @@ export default async function AdminMarketplacePage({ searchParams }) {
         </AdminHelpIcon>
       </h1>
       <p className="lead">Products from outside suppliers: set up each supplier, search it or import its products as drafts, approve them, and send supplier orders after you check them. Supplier orders stay switched off until you allow them in Settings.</p>
-      <AdminMarketplace initial={{ status, suppliers, connections, notice }} />
+      <AdminMarketplace initial={{ status, suppliers, connections, connectionsRefused, notice }} />
     </AdminShell>
   );
 }
