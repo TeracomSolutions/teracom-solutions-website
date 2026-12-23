@@ -12,8 +12,8 @@ import sitemap from '@/app/sitemap';
 import { HOSTING, runningCommit } from '@/lib/deployInfo';
 
 // "Website intelligence" feed for the Teracom AI platform: everything the
-// website runs on its own -- schedules, news feeds, integrations -- and
-// whether each is working right now. Public by design, so it only ever
+// website runs on its own -- schedules, news feeds, integrations -- with
+// what was checked for each: an answer, or only that it is set up. Public by design, so it only ever
 // reports yes/no, counts and timestamps: never keys, tokens or customer data.
 export const dynamic = 'force-dynamic';
 
@@ -30,9 +30,11 @@ async function checkBackend() {
   const started = Date.now();
   try {
     const res = await fetch(`${BACKEND_API_URL}/healthz`, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
-    return { reachable: res.ok, httpStatus: res.status, latencyMs: Date.now() - started };
-  } catch {
-    return { reachable: false, httpStatus: null, latencyMs: null };
+    const detail = res.ok ? 'The service and its database answered.' : `The service answered, but said it is not working properly (code ${res.status}).`;
+    return { reachable: res.ok, answered: true, detail, httpStatus: res.status, latencyMs: Date.now() - started };
+  } catch (error) {
+    const detail = error?.name === 'TimeoutError' ? 'The service did not answer within 4 seconds.' : 'The service could not be reached.';
+    return { reachable: false, answered: false, detail, httpStatus: null, latencyMs: null };
   }
 }
 
@@ -63,7 +65,23 @@ async function checkFeeds() {
   );
 }
 
+// Anyone can call this, and one check asks the service and every publisher: the answer is kept for a minute
+// (generatedAt says when it was made), and calls made meanwhile share the check that is already running.
+const KEEP_MS = 60 * 1000;
+let saved = null; // { at, answer }
+
 export async function GET() {
+  if (!saved || Date.now() - saved.at >= KEEP_MS) {
+    const mine = { at: Date.now(), answer: check() };
+    mine.answer.catch(() => { if (saved === mine) saved = null; }); // a check that failed is not kept
+    saved = mine;
+  }
+  return NextResponse.json(await saved.answer, {
+    headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
+  });
+}
+
+async function check() {
   const [backend, feeds] = await Promise.all([checkBackend(), checkFeeds()]);
   const pages = (await sitemap()).length;
 
@@ -75,11 +93,12 @@ export async function GET() {
     stripe: Boolean(process.env.STRIPE_SECRET_KEY),
   };
 
-  const body = {
+  return {
     version: 1,
     site: SITE_ORIGIN,
     generatedAt: new Date().toISOString(),
     overall: Object.values(checks).every(Boolean) ? 'ok' : 'attention',
+    overallMeans: 'The backend answered, every news feed has stories, and Google Analytics, Search Console and Stripe are set up. Payments, invoices, emails and Ask Tera were not tried.',
     checks,
     deploy: {
       hosting: HOSTING,
@@ -109,8 +128,4 @@ export async function GET() {
       catalogueSource: (await getCatalogue()).source,
     },
   };
-
-  return NextResponse.json(body, {
-    headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
-  });
 }
