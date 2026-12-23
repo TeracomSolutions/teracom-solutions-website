@@ -28,7 +28,8 @@ export default function CustomerSignupPage() {
   const [state, setState] = useState('NSW');
   const [postcode, setPostcode] = useState('');
   // No token until a question is loaded. pressed: the person pressed the button and must be told about a new question.
-  const [captcha, setCaptcha] = useState({ question: null, token: '', until: 0, answer: '', note: '', loading: true, pressed: false });
+  // started: false until the page's scripts run, when a press would make the browser reload the page and lose the typing.
+  const [captcha, setCaptcha] = useState({ started: false, question: null, token: '', until: 0, answer: '', note: '', loading: true, pressed: false });
   const captchaLoads = useRef({ asked: 0, shown: 0, slowAt: 0 });
   const [phone, setPhone] = useState('');
   const [accountType, setAccountType] = useState('individual');
@@ -45,7 +46,7 @@ export default function CustomerSignupPage() {
     if (Date.now() < loads.slowAt) return; // one is on its way: asking again would throw it away
     const load = ++loads.asked;
     loads.slowAt = Date.now() + SLOW_MS;
-    setCaptcha((shown) => ({ ...shown, loading: true }));
+    setCaptcha((shown) => ({ ...shown, started: true, loading: true }));
     const until = Date.now() + QUESTION_MS;
     let next = { question: null, token: '', until };
     try {
@@ -60,7 +61,7 @@ export default function CustomerSignupPage() {
     if (next.token) loads.shown = loads.asked;
     setCaptcha((shown) => {
       const renewed = shown.answer ? ANSWER_CLEARED : shown.pressed ? ANSWER_NEW : '';
-      return { ...next, answer: '', note: next.token ? renewed : NOT_LOADED, loading: false, pressed: false };
+      return { ...next, started: true, answer: '', note: next.token ? renewed : NOT_LOADED, loading: false, pressed: false };
     });
   }, []);
 
@@ -346,7 +347,7 @@ export default function CustomerSignupPage() {
               </p>
             )}
 
-            <button type="submit" className="btn btn-primary" disabled={submitting} onClick={askedForNewQuestion}>
+            <button type="submit" className="btn btn-primary" disabled={submitting || !captcha.started} onClick={askedForNewQuestion}>
               {submitting ? 'Creating account…' : 'Create account'}
             </button>
           </form>

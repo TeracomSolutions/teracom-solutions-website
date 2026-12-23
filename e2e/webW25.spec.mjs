@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // The sign-up question in a real browser (job W25): presses go through the browser's own check of the form, which
 // stops a form with an empty required box before the page hears of it. Both addresses are answered here.
-async function open(page, load) { // load(n): 'down', a promise to wait for, or nothing
+async function open(page, load, ready = 'load') { // load(n): 'down', a promise to wait for, or nothing
   const seen = { asked: 0, sent: [], reply: [200, {}] };
   await page.clock.install();
   await page.route('**/api/customer/captcha', async (route) => {
@@ -17,12 +17,12 @@ async function open(page, load) { // load(n): 'down', a promise to wait for, or 
     seen.sent.push([sent.captcha_token, sent.captcha_answer]);
     return seen.reply === 'down' ? route.abort() : route.fulfill({ status: seen.reply[0], json: seen.reply[1] });
   });
-  await page.goto('/account/signup');
+  await page.goto('/account/signup', { waitUntil: ready });
   const form = page.locator('form.auth-form');
   seen.box = form.locator('label', { hasText: /What is|[Vv]erification question/ }).locator('xpath=following-sibling::input');
   seen.says = form.getByRole('alert');
   seen.question = (n) => expect(form.getByText(`What is ${n} + 1?`)).toBeVisible();
-  seen.press = () => form.locator('button[type=submit]').click();
+  seen.press = (how) => form.locator('button[type=submit]').click(how);
   for (const field of await form.locator('input[required]:not([type=radio])').all()) {
     const id = await field.getAttribute('id');
     if (id) await field.fill(id === 'email' ? 'a@example.test' : /postcode/i.test(id) ? '2000' : /phone/i.test(id) ? '0400000000' : 'password123');
@@ -104,4 +104,23 @@ test('a question that never arrives can be asked for again after 30 seconds', as
   await page.clock.runFor(31 * 1000);
   await seen.press();
   await seen.question(2);
+});
+
+test('pressing before the page has started sends nothing and keeps what was typed', async ({ page }) => {
+  let start;
+  const scripts = new Promise((done) => { start = done; });
+  await page.route('**/_next/static/**/*.js*', async (route) => { await scripts; await route.continue(); });
+  const seen = await open(page, () => null, 'commit');
+  const loads = [];
+  page.on('request', (r) => { if (r.isNavigationRequest()) loads.push(r.url()); });
+  await seen.press({ force: true });
+  await page.locator('#email').press('Enter');
+  await seen.box.fill('2'); // the box for the answer is on the page from the start, so it may be filled too
+  await seen.press({ force: true });
+  await page.waitForTimeout(500);
+  expect(loads).toEqual([]);
+  await expect(page.locator('#email')).toHaveValue('a@example.test');
+  start();
+  await seen.question(1);
+  await expect(page.locator('form.auth-form button[type=submit]')).toBeEnabled();
 });
