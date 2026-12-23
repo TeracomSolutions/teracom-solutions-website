@@ -34,14 +34,15 @@ export default function AdminMarketplace({ initial }) {
     Promise.all([
       marketplaceRequest('status'),
       marketplaceRequest('suppliers'),
-      fetch('/api/admin/connections').then((r) => r.json()),
-    ]).then(([statusData, suppliersData, connectionsData]) => {
-      const failed = [statusData, suppliersData, connectionsData].some((d) => !d || (d && d.error));
-      if (statusData && statusData.mode !== undefined) {
-        setStatus(statusData);
+      // Without access to Connections there is nothing to fetch; the key form says so.
+      initial && initial.connectionsRefused ? [] : fetch('/api/admin/connections').then((r) => r.json()).catch(() => null),
+    ]).then(([statusAnswer, suppliersAnswer, connectionsData]) => {
+      const failed = !statusAnswer.ok || !suppliersAnswer.ok || !Array.isArray(connectionsData);
+      if (statusAnswer.ok && statusAnswer.data) {
+        setStatus(statusAnswer.data);
       }
-      if (suppliersData && suppliersData.suppliers) {
-        setSuppliers(suppliersData.suppliers);
+      if (suppliersAnswer.ok && suppliersAnswer.data) {
+        setSuppliers(suppliersAnswer.data.suppliers || []);
       }
       if (Array.isArray(connectionsData)) {
         setConnections(connectionsData.filter((c) => c.key === 'marketplace' || (c.key && c.key.startsWith('mp_'))));

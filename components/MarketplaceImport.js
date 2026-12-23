@@ -7,7 +7,8 @@ import { fileImportSummary, errorLines } from '../lib/marketplaceView.js';
 export default function MarketplaceImport({ supplier, status, onImported }) {
   const defaultMarkup = String((status && status.settings && status.settings.default_markup) || 40);
 
-  const [markup, setMarkup] = useState(defaultMarkup);
+  const [typedMarkup, setMarkup] = useState(null); // null until typed, so a new default markup shows
+  const markup = typedMarkup === null ? defaultMarkup : typedMarkup;
   const [shipping, setShipping] = useState('0');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
