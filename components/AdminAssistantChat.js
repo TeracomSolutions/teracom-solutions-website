@@ -52,8 +52,9 @@ function synth() {
 }
 
 // chatId and initialMessages: the saved chat this continues (components/AdminAssistantWorkspace.js);
-// onSaved(id, title) when the backend has saved a turn; onNewChat when New chat is pressed here.
-export default function AdminAssistantChat({ chatId = null, initialMessages = [], onSaved, onNewChat, compact = false }) {
+// onSaved(id, title) when the backend has saved a turn; onNewChat when New chat is pressed here;
+// leaving while another chat is being opened.
+export default function AdminAssistantChat({ chatId = null, initialMessages = [], onSaved, onNewChat, leaving = false, compact = false }) {
   const [messages, setMessages] = useState(initialMessages);
   const chatIdRef = useRef(chatId);
   const [draft, setDraft] = useState('');
@@ -92,15 +93,28 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
   const pauseTimerRef = useRef(null);
   const abortRef = useRef(null);
 
+  // Stop the microphone and drop what it was still catching. Its handlers are detached first, because
+  // the browser hands over the last words after stop() and they would be sent.
+  function dropMicrophone() {
+    stopRequestedRef.current = true;
+    clearTimeout(pauseTimerRef.current);
+    const recognition = recognitionRef.current;
+    if (!recognition) return;
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    recognition.stop();
+    recognitionRef.current = null;
+    setListening(false);
+  }
+
   useEffect(() => {
     setSpeechSupported(Boolean(recognitionClass()));
     setSynthSupported(Boolean(synth()));
     return () => {
       conversationRef.current = false;
       clearTimeout(listenTimerRef.current);
-      clearTimeout(pauseTimerRef.current);
-      stopRequestedRef.current = true;
-      recognitionRef.current?.stop();
+      dropMicrophone();
       abortRef.current?.abort();
       synth()?.cancel();
     };
@@ -338,17 +352,7 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     if (!conversationRef.current) return;
     conversationRef.current = false;
     clearTimeout(listenTimerRef.current);
-    clearTimeout(pauseTimerRef.current);
-    stopRequestedRef.current = true;
-    const recognition = recognitionRef.current;
-    if (recognition) {
-      recognition.onresult = null;
-      recognition.onerror = null;
-      recognition.onend = null;
-      recognition.stop();
-      recognitionRef.current = null;
-      setListening(false);
-    }
+    dropMicrophone();
     synth()?.cancel();
     readAloudRef.current = readAloudBeforeRef.current;
     setReadAloud(readAloudBeforeRef.current);
@@ -357,23 +361,22 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     setAvatarState('idle');
   }
 
+  // Another chat has been picked and is loading: stop listening now, not when it opens.
+  useEffect(() => {
+    if (!leaving) return;
+    endConversation('stopped');
+    dropMicrophone();
+    setAvatarState((current) => (current === 'listening' ? 'idle' : current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
+
   // Stop: cuts off everything at once, the conversation, the microphone, the
   // spoken reply and an answer still being written. The words already caught
   // stay in the box so they can be corrected and sent by hand (Robert, 2026-10-17).
   function stopAll() {
-    stopRequestedRef.current = true;
     clearTimeout(listenTimerRef.current);
-    clearTimeout(pauseTimerRef.current);
     endConversation('stopped');
-    const recognition = recognitionRef.current;
-    if (recognition) {
-      recognition.onresult = null;
-      recognition.onerror = null;
-      recognition.onend = null;
-      recognition.stop();
-      recognitionRef.current = null;
-      setListening(false);
-    }
+    dropMicrophone();
     synth()?.cancel();
     abortRef.current?.abort();
     setAvatarState('idle');
@@ -383,8 +386,7 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     endConversation('stopped');
     setNotice('');
     synth()?.cancel();
-    stopRequestedRef.current = true;
-    recognitionRef.current?.stop();
+    dropMicrophone();
     setMessages([]);
     attach.clear();
     setError('');
