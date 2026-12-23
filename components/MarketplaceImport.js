@@ -200,6 +200,7 @@ export default function MarketplaceImport({ supplier, status, onImported }) {
             <label className="form-label" htmlFor="mp-m-cost">Supplier price (dollars)</label>
             <input
               type="number"
+              step="0.01"
               id="mp-m-cost"
               className="form-control"
               value={manual.cost}
