@@ -100,7 +100,8 @@ export default function AdminLeadReply({ lead, onChange }) {
     );
   }
 
-  // Send is off while Tera is writing, so a draft cannot land on top of a reply.
+  // Send is off while Tera is writing, so a draft cannot land on top of a reply. The box is read only
+  // too: Discard and Refresh start this box again, so words typed now would be lost.
   const drafting = draft?.status === 'drafting';
 
   return (
@@ -125,6 +126,7 @@ export default function AdminLeadReply({ lead, onChange }) {
         className="lead-reply-box"
         rows={replyBoxRows(text, isCallback ? 6 : 10)}
         value={text}
+        readOnly={drafting}
         onChange={(e) => setText(e.target.value)}
         placeholder={isCallback ? 'What to cover on the call.' : 'Write the reply to send.'}
       />
