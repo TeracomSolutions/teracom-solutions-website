@@ -14,6 +14,7 @@ export async function POST(req) {
     await backendFetch('/public/outreach/stop', { method: 'POST', body: { e, t }, headers: ip ? { 'X-Client-IP': ip } : {} });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: 'That link is not valid.' }, { status: err.status === 400 ? 400 : 502 });
+    // 422: the token is too short to be one, so the link was cut. Trying again cannot help.
+    return NextResponse.json({ error: 'That link is not valid.' }, { status: err.status === 400 || err.status === 422 ? 400 : 502 });
   }
 }
