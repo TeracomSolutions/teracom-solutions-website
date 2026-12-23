@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Tag, X } from 'lucide-react';
 
 import { useCart } from '@/lib/cart-context';
@@ -13,7 +13,7 @@ import { useCart } from '@/lib/cart-context';
 // quietly honoured.
 
 // How long the cart must sit still before a code is priced again, so a run of quantity clicks asks once.
-const RECHECK_DELAY_MS = 800;
+const RECHECK_DELAY_MS = 1500;
 
 function askCoupon(code, lines) {
   return fetch('/api/cart/coupon', {
@@ -32,14 +32,32 @@ export default function CouponField({ subtotalCents, onApplied }) {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [unchecked, setUnchecked] = useState(false);
+  // Checks made here by themselves count towards the same limit as codes the customer types, so an
+  // answer already given for a code and cart total is used again, and a limit reached is waited out.
+  const answers = useRef(new Map());
+  const waitUntil = useRef(0);
 
   // A code is worth what this cart earns, not what the cart it was typed into earned.
   useEffect(() => {
-    if (!coupon || coupon.subtotalCents === subtotalCents) return undefined;
+    if (!coupon) return undefined;
+    if (coupon.subtotalCents === subtotalCents) {
+      answers.current.set(`${coupon.code} ${subtotalCents}`, coupon);
+      return undefined;
+    }
+    const known = answers.current.get(`${coupon.code} ${subtotalCents}`);
+    if (known) {
+      applyCoupon(known);
+      return undefined;
+    }
     let current = true;
     const timer = setTimeout(async () => {
+      if (Date.now() < waitUntil.current) {
+        setUnchecked(true);
+        return;
+      }
       setUnchecked(false);
       const res = await askCoupon(coupon.code, lines).catch(() => null);
+      if (res?.status === 429) waitUntil.current = Date.now() + (Number(res.headers.get('Retry-After')) || 0) * 1000;
       const data = res?.ok ? await res.json().catch(() => null) : null;
       if (!current) return;
       if (data?.valid) {
