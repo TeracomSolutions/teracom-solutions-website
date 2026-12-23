@@ -101,7 +101,7 @@ export default async function CheckoutCompletePage(props) {
 
   return (
     <main id="main-content" className="cart-page">
-      <ClearCartOnMount />
+      <ClearCartOnMount sessionId={session.id} />
       {/* Keyed on the payment intent, not the session: it maps one-to-one to
           the money and to any later refund, and it survives a refresh. */}
       <PurchaseTracked
