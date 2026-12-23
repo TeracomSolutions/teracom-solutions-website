@@ -28,7 +28,7 @@ const STATUS_LABELS = {
   new: 'To review', approved: 'Approved', rejected: 'Not a fit', contacted: 'Emailed', replied: 'Replied',
   won: 'Customer', do_not_contact: 'Do not contact',
 };
-const MESSAGE_LABELS = { draft: 'Draft', approved: 'Approved, waiting to send', sent: 'Sent', failed: 'Not sent', discarded: 'Discarded' };
+const MESSAGE_LABELS = { draft: 'Draft', approved: 'Approved, waiting to send', sending: 'Send not finished', sent: 'Sent', failed: 'Not sent', discarded: 'Discarded' };
 const CONSENT = { published: 'Published on their site', express: 'They asked us', existing: 'Existing customer', none: 'No consent' };
 
 function useOverview() {

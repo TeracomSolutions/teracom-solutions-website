@@ -94,7 +94,7 @@ function Editor({ tool, item, onSaved, onClose }) {
       await call(`${base}/${item.id}`, 'PUT', payload());
       const result = await call(`${base}/${item.id}/send`, 'POST');
       onSaved(result.item, false);
-      window.alert(`Sent to ${result.sent} of ${result.matched} customers${result.failed ? `; ${result.failed} failed` : ''}.`);
+      window.alert(`Sent to ${result.sent} of ${result.matched} customers${result.failed ? `; ${result.failed} failed` : ''}${result.uncertain ? `; ${result.uncertain} not known, because the send was cut off while emailing them (they are not emailed again)` : ''}.`);
     });
   };
 
