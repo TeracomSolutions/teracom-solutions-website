@@ -34,7 +34,7 @@ export default function AdminTimeZone({ initial, zones, common }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Unable to save the time zone.');
       setCurrent(result);
-      setSaved('Saved. Every page now shows times in this zone; reload a page that is already open.');
+      setSaved('Saved. Reload the page to see the menu clock in this zone.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -85,12 +85,12 @@ export default function AdminTimeZone({ initial, zones, common }) {
       <div>
         <h2 className="admin-subheading">Time zone</h2>
         <p className="admin-muted">
-          Every time in the console and in the Assistant&apos;s answers is shown in this zone, with its name beside it. The backend follows it too: sales days, posting and article slots, business hours for outreach emails and the times in emails. The server keeps every moment in UTC, so changing it never moves anything already recorded.
+          The clock in the menu, the Assistant, sales days, posting and article slots, business hours for outreach emails and the times in order and form emails follow this zone. Most other dates and times on console pages stay in Melbourne time, whatever is chosen here. The server keeps every moment in UTC, so changing it never moves anything already recorded.
         </p>
         <p>
           Now in <strong>{current.zone.replace(/_/g, ' ')}</strong>: {clockText(current.now, current.zone)} ({current.offset})
         </p>
-        <label className="field-label" htmlFor="time-zone-select">Show times in</label>
+        <label className="field-label" htmlFor="time-zone-select">Time zone to use</label>
         <div className="bp-inline">
           <select id="time-zone-select" value={choice} onChange={(e) => setChoice(e.target.value)}>
             <optgroup label="Common">
