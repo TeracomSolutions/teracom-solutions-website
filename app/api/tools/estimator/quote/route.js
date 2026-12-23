@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { submitLead } from '@/lib/api/leads';
 import { getAllProducts } from '@/lib/catalogue';
 import { materialsList, money } from '@/lib/estimator';
-import { priceEstimate } from '@/lib/estimatorPricing';
+import { priceEstimate, quoteMessage } from '@/lib/estimatorPricing';
 import { sameOrigin, signedInCustomer } from '@/lib/estimatorRoute';
 import { checkSharedRateLimit, clientIpFromRequest, rateLimitResponse } from '@/lib/rateLimit';
 
@@ -38,20 +38,20 @@ export async function POST(req) {
     const unit = byId.get(item.productId)?.unitCents;
     const line = typeof unit === 'number' ? unit * item.qty : null;
     if (line !== null) totalCents += line;
-    return `${item.qty} x ${item.sku ? `${item.sku} ` : ''}${item.name}${line !== null ? ` (${money(line)} inc GST at their price)` : ''}`;
+    return {
+      label: item.sku || item.name,
+      text: `${item.qty} x ${item.sku ? `${item.sku} ` : ''}${item.name}${line !== null ? ` (${money(line)} inc GST at their price)` : ''}`,
+    };
   });
   const phone = parsed.data.phone || customer.phone || '';
-  const message = [
+  const head = [
     'Materials quote request from the Estimator.',
     priced.name ? `Job: ${priced.name}` : '',
     priced.site ? `Site: ${priced.site}` : '',
     phone ? `Phone: ${phone}` : '',
     parsed.data.notes ? `\nNotes from the customer:\n${parsed.data.notes}` : '',
-    '',
-    ...rows,
-    '',
-    `Materials at their store price: ${money(totalCents)} inc GST`,
-  ].filter((line, i, all) => line !== '' || all[i - 1] !== '').join('\n');
+  ].filter(Boolean);
+  const message = quoteMessage(head, `Materials at their store price: ${money(totalCents)} inc GST`, rows);
 
   try {
     await submitLead({
@@ -59,7 +59,7 @@ export async function POST(req) {
       email: customer.email,
       company: customer.company || undefined,
       inquiry_type: 'contact_sales',
-      message: message.slice(0, 8000),
+      message,
     }, clientIpFromRequest(req));
   } catch (error) {
     console.error('Estimator quote request failed', error instanceof Error ? error.message : error);

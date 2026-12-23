@@ -7,6 +7,7 @@ import { submitLead } from '@/lib/api/leads';
 import { getCatalogue } from '@/lib/catalogue';
 import { unitPriceCents } from '@/lib/catalogueMerge';
 import { CUSTOMER_ACCESS_TOKEN_COOKIE } from '@/lib/customerSession';
+import { quoteMessage } from '@/lib/estimatorPricing';
 import { checkSharedRateLimit, clientIpFromRequest, rateLimitResponse } from '@/lib/rateLimit';
 import { MAX_PART_LINES, partLine, partsText } from '@/siteplan/quote';
 
@@ -75,7 +76,11 @@ export async function POST(req) {
   const phone = body.phone || customer.phone || '';
   const head = ['Installed quote request from the Site Plan Designer.', body.site ? `Site: ${body.site}` : '', phone ? `Phone: ${phone}` : ''].filter(Boolean);
   if (body.notes) head.push('', 'Notes from the customer:', body.notes);
-  const message = [...head, '', partsText(body.planName, body.deviceCount, { rows, totalCents, unpriced })].join('\n');
+  // partsText ends with its total; the total goes ahead of the parts so a long list cannot lose it.
+  const parts = partsText(body.planName.replace(/\s+/g, ' '), body.deviceCount, { rows, totalCents, unpriced }).split('\n');
+  const total = parts.pop();
+  const [plan, devices, ...items] = parts.filter(Boolean);
+  const message = quoteMessage([...head, '', plan, devices], total, items.map((text) => ({ text, label: text.split(': ')[0] })));
 
   try {
     await submitLead({
@@ -83,7 +88,7 @@ export async function POST(req) {
       email: customer.email,
       company: customer.company || undefined,
       inquiry_type: 'contact_sales',
-      message: message.slice(0, 8000),
+      message,
     }, clientIpFromRequest(req));
   } catch (error) {
     console.error('Site plan quote request failed', error instanceof Error ? error.message : error);
