@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { cents } from '@/lib/orderView';
 import { formatDateTime } from '@/lib/adminFormat';
 import {
-  creditNoteLabel, fullPicks, plannedCents, refundButtons, refundStatusLabel, refundStatusTone, zohoRefundLabel,
+  creditNoteLabel, fullPicks, plannedCents, refundButtons, refundStatusLabel, refundStatusTone, unsettledButtons, zohoRefundLabel,
 } from '@/lib/refundView';
 
 // Refunds on the order page (Robert, 2 December 2026): the credit note is made in Zoho when the refund is created;
@@ -38,6 +38,7 @@ export default function AdminOrderRefunds({ orderId, initial }) {
       return true;
     } catch (err) {
       setError(err.message);
+      router.refresh(); // the refund may have moved on even so
       return false;
     } finally {
       setBusy(false);
@@ -52,9 +53,9 @@ export default function AdminOrderRefunds({ orderId, initial }) {
     if (await call(`/api/admin/orders/${orderId}/refunds`, { lines, freight, reason })) setOpen(false);
   }
 
-  async function approve(refund) {
+  async function approve(refund, again) {
     if (busy) return;
-    if (!window.confirm(`Refund ${cents(refund.amount_cents)} to the customer's card in Stripe now? This cannot be undone.`)) return;
+    if (!window.confirm(again ? `Ask Stripe again for the ${cents(refund.amount_cents)} refund? If Stripe already made it, it is not made twice.` : `Refund ${cents(refund.amount_cents)} to the customer's card in Stripe now? This cannot be undone.`)) return;
     await call(`/api/admin/refunds/${refund.id}/approve`);
   }
 
@@ -75,6 +76,7 @@ export default function AdminOrderRefunds({ orderId, initial }) {
 
       {refunds.map((r) => {
         const b = refundButtons(r);
+        const u = unsettledButtons(r);
         return (
           <div key={r.id} className="admin-card" style={{ marginBottom: '1rem' }}>
             <p>
@@ -89,12 +91,22 @@ export default function AdminOrderRefunds({ orderId, initial }) {
             </ul>
             <p>{creditNoteLabel(r)}{r.creditnote_error && r.creditnote_status !== 'done' ? `: ${r.creditnote_error}` : ''}</p>
             {r.stripe_refund_id && <p>Stripe refund {r.stripe_refund_id} ({r.stripe_status})</p>}
-            {r.stripe_error && r.status === 'stripe_failed' && <p className="form-error">Stripe: {r.stripe_error}</p>}
+            {r.stripe_error && ['stripe_failed', 'stripe_unknown'].includes(r.status) && <p className="form-error">Stripe: {r.stripe_error}</p>}
             {r.zoho_refund_status && <p>{zohoRefundLabel(r)}{r.zoho_refund_error && r.zoho_refund_status !== 'done' ? `: ${r.zoho_refund_error}` : ''}</p>}
             <div className="admin-actions">
               {b.approve && (
                 <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => approve(r)}>
                   Approve refund in Stripe
+                </button>
+              )}
+              {u.check && (
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => action(r, 'stripe-check')}>
+                  Check in Stripe
+                </button>
+              )}
+              {u.askAgain && (
+                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => approve(r, true)}>
+                  Ask Stripe again
                 </button>
               )}
               {b.creditNote && (
