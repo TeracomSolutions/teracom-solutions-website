@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brain, MessageSquare, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 
 import AdminAssistantChat from '@/components/AdminAssistantChat';
@@ -126,20 +126,28 @@ export default function AdminAssistantWorkspace() {
     return () => clearTimeout(timer);
   }, [query, loadChats, finished]);
 
+  // The latest thing picked: a chat that finishes loading after something else was picked is not shown.
+  const pickRef = useRef(0);
+
   async function openChat(chat) {
-    if (chat.id === activeId) return;
+    const pick = pickRef.current += 1;
+    if (chat.id === activeId) {
+      setLeaving(false);
+      return;
+    }
     setListError('');
     setLeaving(true);
     try {
       const data = await call(`/api/admin/assistant/chats/${chat.id}`);
+      if (pick !== pickRef.current) return;
       setActiveId(chat.id);
       setCurrentChatId(chat.id);
       setOpened({ key: chat.id, messages: (data.messages || []).map(fromSaved) });
       setShowMemory(false);
     } catch (err) {
-      setListError(err.message);
+      if (pick === pickRef.current) setListError(err.message);
     } finally {
-      setLeaving(false);
+      if (pick === pickRef.current) setLeaving(false);
     }
   }
 
@@ -152,6 +160,12 @@ export default function AdminAssistantWorkspace() {
   }, []);
 
   function newChat() {
+    pickRef.current += 1;
+    setLeaving(false);
+    showNewChat();
+  }
+
+  function showNewChat() {
     setActiveId(null);
     setCurrentChatId(null);
     setOpened({ key: `new-${Date.now()}`, messages: [] });
@@ -185,7 +199,7 @@ export default function AdminAssistantWorkspace() {
     try {
       await call(`/api/admin/assistant/chats/${chat.id}`, 'DELETE');
       setChats((current) => (current || []).filter((c) => c.id !== chat.id));
-      if (chat.id === activeId) newChat();
+      if (chat.id === activeId) showNewChat();
     } catch (err) {
       setListError(err.message);
     }
