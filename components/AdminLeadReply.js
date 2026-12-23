@@ -87,11 +87,27 @@ export default function AdminLeadReply({ lead, onChange }) {
     );
   }
 
+  // Claimed by a send and not answered yet. It stays here if the server stopped part-way.
+  if (draft?.status === 'sending') {
+    return (
+      <div className="lead-reply">
+        <p className="admin-muted">
+          This reply is being sent; press Refresh to see how it went. If it still says this after a few minutes, it is not
+          known whether the email went, so ask {lead.email} or check the mail server before writing again.
+        </p>
+        <p className="lead-reply-text">{draft.sent_text}</p>
+      </div>
+    );
+  }
+
+  // Send is off while Tera is writing, so a draft cannot land on top of a reply.
+  const drafting = draft?.status === 'drafting';
+
   return (
     <div className="lead-reply">
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {draft?.status === 'drafting' ? (
-        <p className="admin-muted">Tera is writing a draft. It takes up to a couple of minutes; press Refresh to see it.</p>
+        <p className="admin-muted">Tera is writing a draft. It takes up to a couple of minutes; press Refresh to see it. To write the reply yourself, discard the draft first.</p>
       ) : null}
       {draft?.status === 'failed' ? (
         <p className="admin-muted">Tera could not draft this one: {draft.error}</p>
@@ -124,7 +140,7 @@ export default function AdminLeadReply({ lead, onChange }) {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                disabled={Boolean(busy)}
+                disabled={Boolean(busy) || drafting}
                 onClick={() => run('send', () => call(`${base}/reply`, 'POST', { text }))}
               >
                 {busy === 'send' ? 'Sending…' : 'Yes, send it'}
@@ -132,7 +148,7 @@ export default function AdminLeadReply({ lead, onChange }) {
               <button type="button" className="admin-link-btn" onClick={() => setConfirming(false)}>No</button>
             </>
           ) : (
-            <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !text.trim()} onClick={() => setConfirming(true)}>
+            <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy) || drafting || !text.trim()} onClick={() => setConfirming(true)}>
               Send reply
             </button>
           )
@@ -140,7 +156,7 @@ export default function AdminLeadReply({ lead, onChange }) {
         <button
           type="button"
           className="btn btn-secondary btn-sm"
-          disabled={Boolean(busy) || draft?.status === 'drafting'}
+          disabled={Boolean(busy) || drafting}
           onClick={() => run('draft', () => call(`${base}/draft`, 'POST'))}
         >
           {busy === 'draft' ? 'Asking Tera…' : draft ? 'Draft again' : 'Ask Tera for a draft'}
