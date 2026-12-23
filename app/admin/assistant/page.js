@@ -1,12 +1,10 @@
 import { BRAND, retitle } from '@/lib/brand';
-import { redirect } from 'next/navigation';
-
 import AdminAssistantWorkspace from '@/components/AdminAssistantWorkspace';
 import AdminCodeRequests from '@/components/AdminCodeRequests';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminShell from '@/components/AdminShell';
 import { fetchCodeRequests } from '@/lib/api/adminCodeRequests';
-import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Assistant|Teracom Solutions', BRAND),
@@ -19,8 +17,7 @@ export default async function AdminAssistantPage() {
   try {
     codeRequests = await fetchCodeRequests(token);
   } catch (err) {
-    if (isSessionError(err)) redirect('/admin/login');
-    codeRequestsProblem = isAccessError(err) ? 'You do not have access to Code changes.' : 'Code changes could not be loaded. Reload the page to try again.';
+    codeRequestsProblem = isAccessError(err) ? 'You do not have access to Code changes.' : 'Code changes could not be loaded. Reload the page, or sign in again.';
   }
 
   return (

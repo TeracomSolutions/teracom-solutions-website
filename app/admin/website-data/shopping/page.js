@@ -10,7 +10,7 @@ import { fetchMerchant } from '@/lib/api/adminSeoInsights';
 import { getAllProducts } from '@/lib/catalogue';
 import { summarise, FEED_CODES, listProducts } from '@/lib/shoppingFeed';
 import { SITE_ORIGIN } from '@/lib/seo';
-import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Website Data shopping|Teracom Solutions', BRAND),
@@ -26,9 +26,8 @@ export default async function AdminSeoShoppingPage() {
   try {
     merchant = await fetchMerchant(token);
   } catch (err) {
-    if (isSessionError(err)) redirect('/admin/login');
     merchantProblem = isAccessError(err) ? 'You do not have access to what Google Merchant Center says about the products.'
-      : 'What Google Merchant Center says about the products could not be loaded. Reload the page to try again.';
+      : 'What Google Merchant Center says about the products could not be loaded. Reload the page, or sign in again.';
   }
   try {
     const products = await getAllProducts();
