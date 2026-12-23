@@ -83,6 +83,8 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
   // Set when Stop (or New conversation) ends dictation, so a held-open
   // microphone does not start listening again.
   const stopRequestedRef = useRef(false);
+  // Whether the open microphone stays open until Done (Send when I stop talking was off).
+  const holdOpenRef = useRef(false);
   // Hold a conversation: whether it is on (callbacks outlive a render, so they
   // read it here), what Read replies aloud was set to before it began, and the
   // timer that reopens the microphone after a reply has been spoken.
@@ -175,6 +177,8 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     const typed = (text ?? draft).trim();
     const files = attach.items;
     if ((!typed && files.length === 0) || busy) return;
+    // The box was sent by hand while the microphone was open: its words have gone, so the pause must not send them again.
+    if (text === undefined && !holdOpenRef.current) dropMicrophone();
     const content = typed || 'See the attached file.';
     synth()?.cancel();
     const history = [...messages, { role: 'user', content, attachments: files }];
@@ -262,6 +266,7 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     synth()?.cancel();
     stopRequestedRef.current = false;
     const holdOpen = !autoSendRef.current && !conversationRef.current;
+    holdOpenRef.current = holdOpen;
     const typed = conversationRef.current ? '' : draft;
     let finalText = '';
 
