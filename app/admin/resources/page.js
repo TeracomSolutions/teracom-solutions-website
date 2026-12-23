@@ -21,10 +21,18 @@ export default async function AdminResourcesPage() {
   let sources = [];
   let suppliers = [];
   let brands = [];
+  let suppliersRefused = false;
   let loadError = '';
 
   try {
-    [sources, suppliers] = await Promise.all([fetchResourceSources(token), fetchSupplierPricing(token)]);
+    [sources, suppliers] = await Promise.all([
+      fetchResourceSources(token),
+      fetchSupplierPricing(token).catch((err) => {
+        if (!isAccessError(err)) throw err;
+        suppliersRefused = true;
+        return [];
+      }),
+    ]);
     // Load brands for the upload form
     try {
       brands = await resourceBrands(token);
@@ -72,6 +80,7 @@ export default async function AdminResourcesPage() {
 
       {loadError ? <p className="form-error" role="alert">{loadError}</p> : (
         <>
+          {suppliersRefused ? <p className="form-error" role="status">You do not have access to Pricing, which holds the supplier list, so no suppliers are listed on the forms below. Saving a website leaves its supplier as it is.</p> : null}
           <AdminResourceUpload brands={brands} />
           <AdminResourceSources sources={sources} suppliers={suppliers} />
         </>

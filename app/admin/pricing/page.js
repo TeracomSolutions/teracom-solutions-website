@@ -2,6 +2,7 @@ import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminPriceList from '@/components/AdminPriceList';
 import AdminPricingManager from '@/components/AdminPricingManager';
 import AdminPriceCheck from '@/components/AdminPriceCheck';
 import AdminPricePublish from '@/components/AdminPricePublish';
@@ -28,21 +29,27 @@ export default async function AdminPricingPage() {
   let facets = { total: 0, active: 0, live: 0, categories: [] };
   let loadError = '';
   let publishStatus = null;
+  const refused = new Set();
+  const unlessRefused = (part, empty) => (err) => {
+    if (!isAccessError(err)) throw err;
+    refused.add(part);
+    return empty;
+  };
 
   try {
     [tiers, bandsResult, suppliers, priceList, facets, publishStatus] = await Promise.all([
-      fetchTiers(token),
-      fetchBands(token),
-      fetchSupplierPricing(token),
-      fetchSheet(token, sheetParams(DEFAULT_FILTERS)),
-      fetchFacets(token),
-      fetchPublishStatus(token),
+      fetchTiers(token).catch(unlessRefused('pricing', tiers)),
+      fetchBands(token).catch(unlessRefused('pricing', bandsResult)),
+      fetchSupplierPricing(token).catch(unlessRefused('pricing', suppliers)),
+      fetchSheet(token, sheetParams(DEFAULT_FILTERS)).catch(unlessRefused('catalog', priceList)),
+      fetchFacets(token).catch(unlessRefused('catalog', facets)),
+      fetchPublishStatus(token).catch(unlessRefused('pricing', null)),
     ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
-    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load pricing from the backend.';
   }
+  if (refused.size === 2) return <AdminNoAccess />;
 
   // The latest price check, loaded on its own so the rest of the page works without it.
   let priceCheck = null;
@@ -76,12 +83,21 @@ export default async function AdminPricingPage() {
       <AdminStoreTabs />
       <p className="lead">What each customer tier pays on top of our cost, per-supplier markups, and the whole price list at every tier.</p>
 
-      <AdminPricePublish initial={publishStatus} />
-      <AdminPriceCheck initial={priceCheck} />
-      <AdminRrpCap />
+      {refused.has('pricing') ? <p className="form-error" role="status">You do not have access to Pricing (markups, cost bands and Make prices live). The price list is below.</p> : (
+        <>
+          <AdminPricePublish initial={publishStatus} />
+          <AdminPriceCheck initial={priceCheck} />
+          <AdminRrpCap />
+        </>
+      )}
 
       {loadError ? <p className="form-error" role="alert">{loadError}</p> : (
-        <AdminPricingManager tiers={tiers} bandSets={bandsResult.sets} suppliers={suppliers} priceList={priceList} facets={facets} />
+        <>
+          {refused.has('catalog') ? <p className="form-error" role="status">You do not have access to Catalog, so the price list at the bottom of this page is empty.</p> : null}
+          {refused.has('pricing') ? <AdminPriceList initial={priceList} facets={facets} suppliers={suppliers} reloadKey={0} /> : (
+            <AdminPricingManager tiers={tiers} bandSets={bandsResult.sets} suppliers={suppliers} priceList={priceList} facets={facets} />
+          )}
+        </>
       )}
     </AdminShell>
   );

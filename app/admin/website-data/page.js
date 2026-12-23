@@ -19,13 +19,22 @@ export default async function AdminSeoOverviewPage() {
   let initial = { connected: true, stats: null, status: null, counts: {}, titles: {} };
   let indexing = null;
   let loadError = '';
+  const refused = new Set();
+  const unlessRefused = (part) => (err) => {
+    if (!isAccessError(err)) throw err;
+    refused.add(part);
+    return null;
+  };
   try {
-    [initial, indexing] = await Promise.all([fetchPerformance(token), fetchIndexingSummary(token)]);
+    [initial, indexing] = await Promise.all([
+      fetchPerformance(token).catch(unlessRefused('search')),
+      fetchIndexingSummary(token).catch(unlessRefused('indexing')),
+    ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
-    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the Search figures from the backend.';
   }
+  if (refused.size === 2) return <AdminNoAccess />;
 
   return (
     <AdminShell>
@@ -57,7 +66,13 @@ export default async function AdminSeoOverviewPage() {
       <p className="lead">How Google shows the website, and what to work on to get more visitors from it.</p>
       <AdminSeoTabs />
 
-      {loadError ? <p className="form-error" role="alert">{loadError}</p> : <AdminSeoOverview initial={initial} indexing={indexing} />}
+      {loadError ? <p className="form-error" role="alert">{loadError}</p> : (
+        <>
+          {refused.has('search') ? <p className="form-error" role="status">You do not have access to the Search figures. Open the Indexing tab for whether Google has each page.</p> : null}
+          {refused.has('indexing') ? <p className="form-error" role="status">You do not have access to Indexing, so Pages in Google below shows 0 whatever the real number is.</p> : null}
+          {refused.has('search') ? null : <AdminSeoOverview initial={initial} indexing={indexing} />}
+        </>
+      )}
     </AdminShell>
   );
 }
