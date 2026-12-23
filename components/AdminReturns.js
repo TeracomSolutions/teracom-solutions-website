@@ -108,6 +108,8 @@ export default function AdminReturns({ returns = [], error = '' }) {
             <p><strong>Refund:</strong> {money(ret.refund.amount_cents)}, {ret.refund.status.replace(/_/g, ' ')}; credit note {ret.refund.zoho_creditnote_number || ret.refund.creditnote_status}.{' '}
               {ret.refund.status === 'awaiting_approval' || ret.refund.status === 'stripe_failed'
                 ? <Link className="admin-link" href={`/admin/orders/${ret.order_id}`}>Approve the refund on the order</Link> : null}
+              {ret.refund.status === 'approving' || ret.refund.status === 'stripe_unknown'
+                ? <Link className="admin-link" href={`/admin/orders/${ret.order_id}`}>Check the refund on the order</Link> : null}
             </p>
           ) : null}
           {ret.refund_error ? <p className="form-error">{ret.refund_error}</p> : null}
