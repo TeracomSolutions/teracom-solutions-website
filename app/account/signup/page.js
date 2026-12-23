@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AuthSwitchLink from '@/components/AuthSwitchLink';
 import { CUSTOMER_INDUSTRIES, CUSTOMER_ROLES, EMAIL_TOPICS, toggleTopic } from '@/lib/customerTopics';
@@ -8,6 +8,10 @@ import { safeNextPath } from '@/lib/safeNext';
 import Link from 'next/link';
 import AuthShell from '@/components/AuthShell';
 import { BadgePercent, ReceiptText, ShieldCheck, ShoppingCart, UserPlus, Wrench } from 'lucide-react';
+
+// A verification question is good for 5 minutes; a new one is loaded just before that.
+const QUESTION_MS = 290 * 1000;
+const ANSWER_NEW = 'Please answer the new verification question.';
 
 export default function CustomerSignupPage() {
   const router = useRouter();
@@ -20,8 +24,8 @@ export default function CustomerSignupPage() {
   const [city, setCity] = useState('');
   const [state, setState] = useState('NSW');
   const [postcode, setPostcode] = useState('');
-  const [captchaQuestion, setCaptchaQuestion] = useState(null);
-  const [captchaToken, setCaptchaToken] = useState('');
+  const [captcha, setCaptcha] = useState({ question: null, token: '', until: 0 }); // no token until one is loaded
+  const captchaLoad = useRef(0);
   const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [phone, setPhone] = useState('');
   const [accountType, setAccountType] = useState('individual');
@@ -33,28 +37,38 @@ export default function CustomerSignupPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    async function loadCaptcha() {
-      try {
-        const res = await fetch('/api/customer/captcha');
-        const data = await res.json();
-        if (res.ok) {
-          setCaptchaQuestion(data.question);
-          setCaptchaToken(data.token);
-        } else {
-          setError('Unable to load the verification question.');
-        }
-      } catch {
-        setError('Unable to load the verification question.');
-      }
+  const loadCaptcha = useCallback(async () => {
+    const load = ++captchaLoad.current;
+    const until = Date.now() + QUESTION_MS;
+    let next = { question: null, token: '', until };
+    try {
+      const res = await fetch('/api/customer/captcha');
+      const data = await res.json();
+      if (res.ok) next = { question: data.question, token: data.token, until };
+    } catch {
+      // Shown below, the same as an answer that is not ok.
     }
-
-    loadCaptcha();
+    if (load !== captchaLoad.current) return; // a newer question was asked for
+    setCaptcha(next);
+    setCaptchaAnswer('');
+    if (!next.token) setError((shown) => (shown && shown !== ANSWER_NEW ? shown : 'Unable to load the verification question.'));
   }, []);
+
+  useEffect(() => {
+    // The first question at once, and each next one when the last is due to end.
+    const timer = setTimeout(loadCaptcha, Math.max(0, captcha.until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [captcha, loadCaptcha]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    if (!captcha.token || Date.now() >= captcha.until) {
+      // A computer that slept wakes with an old question: ask a new one instead of failing the sign-up.
+      setError(ANSWER_NEW);
+      loadCaptcha();
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -71,7 +85,7 @@ export default function CustomerSignupPage() {
           shipping_city: city,
           shipping_state: state,
           shipping_postcode: postcode,
-          captcha_token: captchaToken,
+          captcha_token: captcha.token,
           captcha_answer: captchaAnswer,
           phone,
           account_type: accountType,
@@ -86,6 +100,7 @@ export default function CustomerSignupPage() {
 
       if (!res.ok) {
         setError(data.error || 'Signup failed.');
+        loadCaptcha();
         return;
       }
 
@@ -93,6 +108,7 @@ export default function CustomerSignupPage() {
       router.refresh();
     } catch {
       setError('Unable to reach the signup service.');
+      loadCaptcha();
     } finally {
       setSubmitting(false);
     }
@@ -299,7 +315,7 @@ export default function CustomerSignupPage() {
             </fieldset>
 
             <div style={{ marginBottom: '16px' }}>
-              <label>{captchaQuestion ? `What is ${captchaQuestion}?` : 'Loading verification question...'}</label>
+              <label>{captcha.question ? `What is ${captcha.question}?` : 'Loading verification question...'}</label>
               <input
                 type="text"
                 required
