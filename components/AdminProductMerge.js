@@ -39,6 +39,7 @@ function Group({ group }) {
   const router = useRouter();
   const [keepId, setKeepId] = useState(group.suggested_keep_id);
   const [previewResult, setPreviewResult] = useState(null);
+  const [chosenDropId, setChosenDropId] = useState(null); // only asked for when the group has more than two
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [merged, setMerged] = useState(false);
@@ -49,8 +50,20 @@ function Group({ group }) {
   // For groups with more than 2 products, we need to merge two at a time
   const isLargeGroup = products.length > 2;
 
-  // Get the drop ID (the one not selected as keep)
-  const dropId = products.find(p => p.id !== keepId)?.id;
+  // The one merged in: the other of two, or the one the person chose in a larger group
+  const dropId = isLargeGroup ? chosenDropId : products.find(p => p.id !== keepId)?.id;
+
+  // A preview belongs to the two products it was made for, so changing either one clears it
+  function chooseKeep(id) {
+    setKeepId(id);
+    if (chosenDropId === id) setChosenDropId(null);
+    setPreviewResult(null);
+  }
+
+  function chooseDrop(id) {
+    setChosenDropId(id);
+    setPreviewResult(null);
+  }
 
   async function handlePreview() {
     if (!keepId || !dropId) return;
@@ -77,6 +90,8 @@ function Group({ group }) {
 
   async function handleApprove() {
     if (!keepId || !dropId || !previewResult) return;
+    const { keep, drop } = previewResult;
+    if (!window.confirm(`Merge SKU ${drop?.sku} into SKU ${keep?.sku}? SKU ${drop?.sku} will be hidden from the store.`)) return;
 
     setBusy(true);
     setError('');
@@ -107,6 +122,7 @@ function Group({ group }) {
           <thead>
             <tr>
               <th>Keep this one</th>
+              {isLargeGroup && <th>Merge this one in</th>}
               <th>SKU</th>
               <th>Name</th>
               <th>Supplier</th>
@@ -120,22 +136,27 @@ function Group({ group }) {
             {products.map((product) => (
               <tr key={product.id}>
                 <td>
-                  {isLargeGroup ? (
-                    <input
-                      type="radio"
-                      name={`keep-${group.identity}`}
-                      checked={keepId === product.id}
-                      onChange={() => setKeepId(product.id)}
-                    />
-                  ) : (
-                    <input
-                      type="radio"
-                      name={`keep-${group.identity}`}
-                      checked={keepId === product.id}
-                      onChange={() => setKeepId(product.id)}
-                    />
-                  )}
+                  <input
+                    type="radio"
+                    name={`keep-${group.identity}`}
+                    aria-label={`Keep SKU ${product.sku}`}
+                    checked={keepId === product.id}
+                    disabled={busy}
+                    onChange={() => chooseKeep(product.id)}
+                  />
                 </td>
+                {isLargeGroup && (
+                  <td>
+                    <input
+                      type="radio"
+                      name={`drop-${group.identity}`}
+                      aria-label={`Merge SKU ${product.sku} in`}
+                      checked={dropId === product.id}
+                      disabled={busy || keepId === product.id}
+                      onChange={() => chooseDrop(product.id)}
+                    />
+                  </td>
+                )}
                 <td>{product.sku}</td>
                 <td>{product.name}</td>
                 <td>{product.supplier}</td>
