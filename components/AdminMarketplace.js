@@ -65,14 +65,14 @@ export default function AdminMarketplace({ initial }) {
         <p className={initial.notice.tone === 'bad' ? 'form-error' : 'admin-muted'} role="status">{initial.notice.text}</p>
       ) : null}
       {(error || !status) ? (
-        <p className="form-error" role="alert">{!status ? 'Unable to load all of the marketplace settings.' : error}</p>
+        <p className="form-error" role="alert">{!status ? 'The marketplace settings could not be loaded, so only the suppliers and drafts are shown. Reload the page to try again.' : error}</p>
       ) : null}
-      <MarketplaceSettings status={status} connection={findConnection(connections, 'marketplace')} onChanged={reload} />
+      {status ? <MarketplaceSettings status={status} connection={findConnection(connections, 'marketplace')} onChanged={reload} /> : null}
       <MarketplaceSuppliers suppliers={suppliers} connections={connections} selected={selected} onSelect={setSelected} onChanged={reload} />
-      <MarketplaceSearch status={status} suppliers={suppliers} selected={selected} defaultMarkup={defaultMarkup} onImported={() => setRefreshKey(refreshKey + 1)} />
-      <MarketplaceImport supplier={selectedSupplier} status={status} onImported={() => setRefreshKey(refreshKey + 1)} />
+      {status ? <MarketplaceSearch status={status} suppliers={suppliers} selected={selected} defaultMarkup={defaultMarkup} onImported={() => setRefreshKey(refreshKey + 1)} /> : null}
+      {status ? <MarketplaceImport supplier={selectedSupplier} status={status} onImported={() => setRefreshKey(refreshKey + 1)} /> : null}
       <MarketplaceDrafts refreshKey={refreshKey} />
-      <MarketplaceOrders status={status} />
+      {status ? <MarketplaceOrders status={status} /> : null}
     </div>
   );
 }
