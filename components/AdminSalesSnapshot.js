@@ -169,13 +169,14 @@ function Ranking({ rows, value, label, empty }) {
 
 export default function AdminSalesSnapshot({ summary, orders, ordersLoading, ordersError, openDetail }) {
   const [carts, setCarts] = useState(null);
+  const [cartsFailed, setCartsFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetch('/api/admin/sales/carts?days=30', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body) => { if (!cancelled) setCarts(body); })
-      .catch(() => {});
+      .then((body) => { if (!cancelled) { setCarts(body); setCartsFailed(!body); } })
+      .catch(() => { if (!cancelled) setCartsFailed(true); });
     return () => { cancelled = true; };
   }, []);
 
@@ -250,7 +251,8 @@ export default function AdminSalesSnapshot({ summary, orders, ordersLoading, ord
                 <p className="admin-muted">Recording is off for {!carts.settings.carts && !carts.settings.checkouts ? 'carts and checkouts' : !carts.settings.carts ? 'carts' : 'checkouts'}; turn it on under Details.</p>
               ) : null}
             </div>
-          ) : <p className="admin-muted snap-empty">Loading…</p>}
+          ) : cartsFailed ? <p className="form-error" role="alert">The carts could not be loaded. Reload the page to try again.</p>
+            : <p className="admin-muted snap-empty">Loading…</p>}
         </Panel>
       </div>
 

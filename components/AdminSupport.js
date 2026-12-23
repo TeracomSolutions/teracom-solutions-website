@@ -27,6 +27,7 @@ export default function AdminSupport({ initial }) {
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState('');
   const [transcripts, setTranscripts] = useState({});
+  const [failed, setFailed] = useState({}); // conversations that did not load, by id
   const [progress, setProgress] = useState(initial.summary?.progress || {});
   const [now, setNow] = useState(() => Date.now());
 
@@ -122,9 +123,11 @@ export default function AdminSupport({ initial }) {
       return;
     }
     setOpenId(id);
+    setFailed((f) => ({ ...f, [id]: false }));
     if (!transcripts[id]) {
       const data = await send(`/api/admin/support/conversations/${encodeURIComponent(id)}`, 'GET', null, `open-${id}`);
       if (data) setTranscripts((t) => ({ ...t, [id]: data.messages }));
+      else setFailed((f) => ({ ...f, [id]: true }));
     }
   }
 
@@ -280,7 +283,9 @@ export default function AdminSupport({ initial }) {
                       ) : null}
                     </div>
                   ))}
-                  {!transcripts[c.id] ? <p className="admin-muted">Loading...</p> : null}
+                  {transcripts[c.id] ? null : failed[c.id]
+                    ? <p className="form-error" role="alert">This conversation could not be loaded. Close it and open it again to try again.</p>
+                    : <p className="admin-muted">Loading...</p>}
                 </div>
               ) : null}
             </div>

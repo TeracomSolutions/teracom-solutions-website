@@ -33,17 +33,19 @@ export default async function AdminCouponsPage() {
     me = null;
   }
   const allowed = levelAllows(sectionLevel(me, 'coupons'), 'read');
+  const refusal = me ? 'You do not have access to Coupons. An Administrator can give it to you under Account.'
+    : 'Your access to Coupons could not be checked. Reload the page to try again.';
 
   let coupons = [];
+  let loadFailed = false;
   try {
     if (!allowed) throw new Error('no access');
     const data = await listCoupons();
     coupons = data.coupons || [];
   } catch {
-    // Render the page with an empty list rather than failing outright: the
-    // create form still works once the backend is reachable, and the client
-    // refetches on mount.
-    coupons = [];
+    // The page still opens and says the codes did not load: the create form
+    // works once the backend is reachable, and the client refetches on mount.
+    loadFailed = true;
   }
 
   return (
@@ -62,7 +64,7 @@ export default async function AdminCouponsPage() {
             Stripe -- Stripe is only told the amount.
           </p>
 
-          {allowed ? <AdminCouponManager initialCoupons={coupons} /> : <p className="form-error" role="alert">You do not have access to Coupons. An Administrator can give it to you under Account.</p>}
+          {allowed ? <AdminCouponManager initialCoupons={coupons} initialFailed={loadFailed} /> : <p className="form-error" role="alert">{refusal}</p>}
     </AdminShell>
   );
 }

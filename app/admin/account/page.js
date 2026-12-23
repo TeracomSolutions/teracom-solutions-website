@@ -56,7 +56,7 @@ export default async function AdminAccountPage() {
     try {
       users = await listStaffUsers(token);
       try { catalogue = await fetchPermissionsCatalogue(token); } catch (err) { if (isSessionError(err)) redirect('/admin/login'); catalogue = null; }
-      try { permissionSets = await listPermissionProfiles(token); } catch (err) { if (isSessionError(err)) redirect('/admin/login'); permissionSets = []; }
+      try { permissionSets = await listPermissionProfiles(token); } catch (err) { if (isSessionError(err)) redirect('/admin/login'); permissionSets = null; }
     } catch (err) {
       if (isSessionError(err)) redirect('/admin/login');
       users = null;
