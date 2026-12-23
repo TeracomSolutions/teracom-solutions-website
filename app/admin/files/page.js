@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 
 import AdminFiles from '@/components/AdminFiles';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchFileRoots } from '@/lib/api/adminFiles';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Files|Teracom Solutions', BRAND),
@@ -20,6 +21,7 @@ export default async function AdminFilesPage() {
   try {
     roots = (await fetchFileRoots(token)).roots || [];
   } catch (err) {
+    if (isAccessError(err)) return <AdminNoAccess />;
     if (isSessionError(err)) {
       redirect('/admin/login');
     } else {

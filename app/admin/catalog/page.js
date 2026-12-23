@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation';
 
 import AdminCatalogGrid from '@/components/AdminCatalogGrid';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { fetchSupplierPricing } from '@/lib/api/adminPricing';
 import { fetchFacets, fetchSheet } from '@/lib/api/adminSheet';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { DEFAULT_FILTERS, sheetParams } from '@/lib/sheetQuery';
 
 export const metadata = {
@@ -38,6 +39,7 @@ export default async function AdminCatalogPage() {
     suppliers = supplierSummaries;
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the catalogue from the backend.';
   }
 

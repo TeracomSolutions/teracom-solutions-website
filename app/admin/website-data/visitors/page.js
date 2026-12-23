@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminSeoTabs from '@/components/AdminSeoTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminWebsiteData from '@/components/AdminWebsiteData';
 import { fetchAnalyticsSummary } from '@/lib/api/adminAnalytics';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Website Data|Teracom Solutions', BRAND),
@@ -23,6 +24,7 @@ export default async function AdminWebsiteDataPage({ searchParams }) {
     summary = await fetchAnalyticsSummary(token, days);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load visitor data from the backend.';
   }
 

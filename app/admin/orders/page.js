@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSalesTabs from '@/components/AdminSalesTabs';
 import AdminOrderBanner from '@/components/AdminOrderBanner';
@@ -12,7 +13,7 @@ import AutoSubmitForm from '@/components/AutoSubmitForm';
 import OrderStageStrip from '@/components/OrderStageStrip';
 import { ShieldAlert } from 'lucide-react';
 
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchOrders, fetchOrderBanner, fetchOrderAlerts, fetchOrdersDashboard } from '@/lib/api/adminOrders';
 import { formatDateTime } from '@/lib/adminFormat';
 import { stageLabel } from '@/lib/orderDashboardView';
@@ -67,6 +68,7 @@ export default async function AdminOrdersPage({ searchParams }) {
     }
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the orders from the backend.';
   }
 

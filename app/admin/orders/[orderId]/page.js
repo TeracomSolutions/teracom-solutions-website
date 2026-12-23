@@ -7,11 +7,12 @@ import AdminOrderDetail from '@/components/AdminOrderDetail';
 import AdminOrderPurchaseOrders from '@/components/AdminOrderPurchaseOrders';
 import AdminOrderRefunds from '@/components/AdminOrderRefunds';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSalesTabs from '@/components/AdminSalesTabs';
 
 import { fetchOrder, fetchOrderBanner } from '@/lib/api/adminOrders';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchPurchaseOrders } from '@/lib/api/adminPurchaseOrders';
 import { fetchRefunds } from '@/lib/api/adminRefunds';
 
@@ -35,6 +36,7 @@ export default async function AdminOrderPage({ params }) {
     ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     if (err.status === 404) notFound();
     loadError = 'Unable to load this order from the backend.';
   }

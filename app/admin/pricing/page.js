@@ -6,11 +6,12 @@ import AdminPricingManager from '@/components/AdminPricingManager';
 import AdminPriceCheck from '@/components/AdminPriceCheck';
 import AdminPricePublish from '@/components/AdminPricePublish';
 import AdminRrpCap from '@/components/AdminRrpCap';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { fetchBands, fetchPriceCheck, fetchPublishStatus, fetchSupplierPricing, fetchTiers } from '@/lib/api/adminPricing';
 import { fetchFacets, fetchSheet } from '@/lib/api/adminSheet';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { DEFAULT_FILTERS, sheetParams } from '@/lib/sheetQuery';
 
 export const metadata = {
@@ -39,6 +40,7 @@ export default async function AdminPricingPage() {
     ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load pricing from the backend.';
   }
 

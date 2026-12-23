@@ -2,9 +2,10 @@ import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
 import AdminActivity from '@/components/AdminActivity';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchActivity, fetchActivityPeople, fetchActivityTypes, fetchJobLogs } from '@/lib/api/adminActivity';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Audit log|Teracom Solutions', BRAND),
@@ -40,6 +41,7 @@ export default async function AdminActivityPage() {
       }
     }
   } catch (err) {
+    if (isAccessError(err)) return <AdminNoAccess />;
     if (isSessionError(err)) {
       redirect('/admin/login');
     } else {

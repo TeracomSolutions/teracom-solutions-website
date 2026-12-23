@@ -2,11 +2,12 @@ import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import AdminMarketplace from '@/components/AdminMarketplace';
 
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchMarketplaceStatus, fetchMarketplaceSuppliers, fetchMarketplaceConnections } from '@/lib/api/adminMarketplace';
 
 export const metadata = {
@@ -26,6 +27,7 @@ export default async function AdminMarketplacePage({ searchParams }) {
     status = await fetchMarketplaceStatus(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
   }
 
   try {

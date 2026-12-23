@@ -5,10 +5,11 @@ import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminResourceSources from '@/components/AdminResourceSources';
 import AdminResourceUpload from '@/components/AdminResourceUpload';
 import AdminResourcesTabs from '@/components/AdminResourcesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchSupplierPricing } from '@/lib/api/adminPricing';
 import { fetchResourceSources, resourceBrands } from '@/lib/api/adminResources';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Resources|Teracom Solutions', BRAND),
@@ -32,6 +33,7 @@ export default async function AdminResourcesPage() {
     }
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load Resources from the backend.';
   }
 

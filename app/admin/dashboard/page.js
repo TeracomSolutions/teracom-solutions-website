@@ -2,9 +2,10 @@ import { BRAND, retitle } from '@/lib/brand';
 
 import AdminDashboard from '@/components/AdminDashboard';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { redirect } from 'next/navigation';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { staffMe } from '@/lib/api/adminAuth';
 
 export const metadata = {
@@ -20,6 +21,7 @@ export default async function AdminDashboardPage() {
     me = await staffMe(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     accessError = true;
   }
 

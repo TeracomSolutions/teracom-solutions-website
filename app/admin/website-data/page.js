@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminSeoOverview from '@/components/AdminSeoOverview';
 import AdminSeoTabs from '@/components/AdminSeoTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchIndexingSummary, fetchPerformance } from '@/lib/api/adminSeoInsights';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Website Data|Teracom Solutions', BRAND),
@@ -22,6 +23,7 @@ export default async function AdminSeoOverviewPage() {
     [initial, indexing] = await Promise.all([fetchPerformance(token), fetchIndexingSummary(token)]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the Search figures from the backend.';
   }
 

@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminHomeBanner from '@/components/AdminHomeBanner';
 import AdminResourcesTabs from '@/components/AdminResourcesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { backendFetch } from '@/lib/api/client';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { BRAND, retitle } from '@/lib/brand';
 import { HERO_INDUSTRIES, mergeBanner } from '@/lib/heroSlides';
 import { NEWS_SOURCES } from '@/lib/industryNews';
@@ -22,6 +23,7 @@ export default async function AdminHomeBannerPage() {
     saved = (await backendFetch('/staff/home-banner', { token }))?.banner || null;
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the home banner settings from the backend.';
   }
   const industries = HERO_INDUSTRIES.concat(NEWS_SOURCES.map((s) => s.id).filter((id) => !HERO_INDUSTRIES.includes(id)))
