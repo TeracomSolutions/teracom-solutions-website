@@ -167,7 +167,7 @@ function Ranking({ rows, value, label, empty }) {
   );
 }
 
-export default function AdminSalesSnapshot({ summary, orders, openDetail }) {
+export default function AdminSalesSnapshot({ summary, orders, ordersLoading, ordersError, openDetail }) {
   const [carts, setCarts] = useState(null);
 
   useEffect(() => {
@@ -266,7 +266,8 @@ export default function AdminSalesSnapshot({ summary, orders, openDetail }) {
               </tbody>
             </table>
           </div>
-        ) : <p className="admin-muted snap-empty">No orders in this period yet.</p>}
+        ) : ordersError ? <p className="form-error" role="alert">{ordersError}</p>
+          : <p className="admin-muted snap-empty">{ordersLoading ? 'Loading…' : 'No orders in this period yet.'}</p>}
       </Panel>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import AdminBars from '@/components/AdminBars';
 import AdminSalesSnapshot from '@/components/AdminSalesSnapshot';
 import { PRESETS, COMPARISONS, dollars, kpiCards, seriesForBars, toCsv, summaryQuery } from '@/lib/salesView';
@@ -17,48 +17,62 @@ export default function AdminSalesDashboard() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState({ total: 0, orders: [] });
-  const [q, setQ] = useState('');
+  const [ordersError, setOrdersError] = useState('');
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [q, setQ] = useState(''); // what is typed in the search box
+  const [search, setSearch] = useState(''); // what was searched for: changes when Search is pressed
   const [page, setPage] = useState(1);
 
-  // Load summary and orders
-  const loadSummaryAndOrders = useCallback(async () => {
-    if (!period) return;
-    const { range, start = '', end = '' } = period;
-    setLoading(true);
-    setError('');
-
-    try {
-      // Load summary
-      const summaryResponse = await fetch('/api/admin/sales/summary' + summaryQuery({ range, start, end, compare }));
-      const summaryData = await summaryResponse.json();
-
-      if (!summaryResponse.ok) {
-        throw new Error(summaryData.error || 'The sales numbers could not be loaded.');
-      }
-
-      setSummary(summaryData);
-
-      // Load orders
-      const limit = 50;
-      const skip = (page - 1) * limit;
-      const ordersResponse = await fetch(`/api/admin/sales/orders?range=${range}&start=${start}&end=${end}&q=${encodeURIComponent(q)}&skip=${skip}&limit=${limit}`);
-      const ordersData = await ordersResponse.json();
-
-      if (!ordersResponse.ok) {
-        throw new Error(ordersData.error || 'The sales orders could not be loaded.');
-      }
-
-      setOrders(ordersData);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [period, compare, page, q]);
-
+  // The figures: loaded again when the period or the comparison changes. `stale` drops an answer that comes back
+  // after something newer was asked for.
   useEffect(() => {
-    loadSummaryAndOrders();
-  }, [loadSummaryAndOrders]);
+    if (!period) return undefined;
+    let stale = false;
+    async function loadSummary() {
+      setLoading(true);
+      setError('');
+      try {
+        const response = await fetch('/api/admin/sales/summary' + summaryQuery({ ...period, compare }));
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The sales numbers could not be loaded.');
+        if (!stale) setSummary(data);
+      } catch (err) {
+        if (!stale) setError(err.message);
+      } finally {
+        if (!stale) setLoading(false);
+      }
+    }
+    loadSummary();
+    return () => { stale = true; };
+  }, [period, compare]);
+
+  // The orders list: loaded on its own, so searching and turning pages leave the rest of the page as it is.
+  useEffect(() => {
+    if (!period) return undefined;
+    let stale = false;
+    async function loadOrders() {
+      setOrdersLoading(true);
+      setOrdersError('');
+      try {
+        const { range: name, start: from = '', end: to = '' } = period;
+        const limit = 50;
+        const skip = (page - 1) * limit;
+        const response = await fetch(`/api/admin/sales/orders?range=${name}&start=${from}&end=${to}&q=${encodeURIComponent(search)}&skip=${skip}&limit=${limit}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The sales orders could not be loaded.');
+        if (!stale) setOrders(data);
+      } catch (err) {
+        if (!stale) {
+          setOrders({ total: 0, orders: [] });
+          setOrdersError(err.message);
+        }
+      } finally {
+        if (!stale) setOrdersLoading(false);
+      }
+    }
+    loadOrders();
+    return () => { stale = true; };
+  }, [period, page, search]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
@@ -66,6 +80,7 @@ export default function AdminSalesDashboard() {
       setRange(value);
       setPage(1);
       setPeriod(value === 'custom' ? null : { range: value });
+      setOrders({ total: 0, orders: [] });
       if (value !== 'custom') {
         setStart('');
         setEnd('');
@@ -83,12 +98,13 @@ export default function AdminSalesDashboard() {
   const handleShowClick = () => {
     setPage(1);
     setPeriod({ range, start, end });
+    setOrders({ total: 0, orders: [] });
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
     setPage(1); // Reset to first page on search
-    loadSummaryAndOrders();
+    setSearch(q);
   };
 
   const handlePageChange = (newPage) => {
@@ -272,8 +288,8 @@ export default function AdminSalesDashboard() {
           ))}
         </select>
       </div>
-      <button type="button" className="btn btn-primary btn-sm" disabled={!period || loading || Boolean(error)} onClick={() => downloadCsv(generateOrdersCsv(), 'sales-orders.csv')}>
-        Export orders CSV
+      <button type="button" className="btn btn-primary btn-sm" disabled={!period || ordersLoading || Boolean(ordersError)} onClick={() => downloadCsv(generateOrdersCsv(), 'sales-orders.csv')}>
+        Export this page of orders (CSV)
       </button>
     </div>
   );
@@ -302,7 +318,7 @@ export default function AdminSalesDashboard() {
     <div>
       {filterBar}
 
-      <AdminSalesSnapshot summary={summary} orders={orders} openDetail={openDetail} />
+      <AdminSalesSnapshot summary={summary} orders={orders} ordersLoading={ordersLoading} ordersError={ordersError} openDetail={openDetail} />
 
       <h2 className="sales-details-title">Details</h2>
       <details id="sales-figures" className="sales-detail">
@@ -727,6 +743,8 @@ export default function AdminSalesDashboard() {
           />
           <button type="submit" className="btn btn-primary btn-sm">Search</button>
         </form>
+        {ordersLoading ? <p className="admin-muted" role="status">Loading...</p> : null}
+        {ordersError ? <p className="form-error" role="alert">{ordersError}</p> : null}
 
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -761,16 +779,17 @@ export default function AdminSalesDashboard() {
           <button
             type="button"
             className="btn btn-secondary btn-sm"
+            disabled={ordersLoading || Boolean(ordersError)}
             onClick={() => downloadCsv(generateOrdersCsv(), 'sales-orders.csv')}
           >
-            Download CSV
+            Download this page (CSV)
           </button>
 
           <div style={{ display: 'flex', gap: '12px' }}>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              disabled={page <= 1}
+              disabled={ordersLoading || page <= 1}
               onClick={() => handlePageChange(page - 1)}
             >
               Previous
@@ -779,7 +798,7 @@ export default function AdminSalesDashboard() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              disabled={orders.orders && orders.orders.length < 50}
+              disabled={ordersLoading || (orders.orders && orders.orders.length < 50)}
               onClick={() => handlePageChange(page + 1)}
             >
               Next
