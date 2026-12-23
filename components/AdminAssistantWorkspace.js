@@ -106,6 +106,8 @@ export default function AdminAssistantWorkspace() {
   const [activeId, setActiveId] = useState(null);
   // The open chat's saved messages, and a key that changes only when another chat is opened or a new one started.
   const [opened, setOpened] = useState({ key: 'new-0', messages: [] });
+  // Goes up when a chat that was left while it was answering has been saved, so the list is read again.
+  const [finished, setFinished] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [listError, setListError] = useState('');
   const [showMemory, setShowMemory] = useState(false);
@@ -122,7 +124,7 @@ export default function AdminAssistantWorkspace() {
   useEffect(() => {
     const timer = setTimeout(() => loadChats(query.trim()), query ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [query, loadChats]);
+  }, [query, loadChats, finished]);
 
   async function openChat(chat) {
     if (chat.id === activeId) return;
@@ -232,7 +234,7 @@ export default function AdminAssistantWorkspace() {
         )}
       </aside>
       <div className="admin-assistant-main">
-        <AdminAssistantChat key={opened.key} chatId={activeId} initialMessages={opened.messages} onSaved={saved} onNewChat={newChat} leaving={leaving} />
+        <AdminAssistantChat key={opened.key} chatId={activeId} initialMessages={opened.messages} onSaved={saved} onNewChat={newChat} onLeft={() => setFinished((n) => n + 1)} leaving={leaving} />
       </div>
     </div>
   );
