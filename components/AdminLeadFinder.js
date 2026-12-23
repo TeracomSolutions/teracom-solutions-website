@@ -28,7 +28,7 @@ const STATUS_LABELS = {
   new: 'To review', approved: 'Approved', rejected: 'Not a fit', contacted: 'Emailed', replied: 'Replied',
   won: 'Customer', do_not_contact: 'Do not contact',
 };
-const MESSAGE_LABELS = { draft: 'Draft', approved: 'Approved, waiting to send', sent: 'Sent', failed: 'Not sent', discarded: 'Discarded' };
+const MESSAGE_LABELS = { draft: 'Draft', approved: 'Approved, waiting to send', sending: 'Sending, not confirmed yet', sent: 'Sent', failed: 'Not sent', discarded: 'Discarded' };
 const CONSENT = { published: 'Published on their site', express: 'They asked us', existing: 'Existing customer', none: 'No consent' };
 
 function useOverview() {
@@ -496,11 +496,15 @@ export function LeadFinderSettings() {
   const [problem, setProblem] = useState('');
   const [never, setNever] = useState(null);
   const [neverValue, setNeverValue] = useState('');
+  const [neverProblem, setNeverProblem] = useState('');
 
   useEffect(() => {
     if (data) setForm({ ...data.settings, home_region: (data.settings.home_region || []).join(', ') });
   }, [data]);
-  const loadNever = useCallback(() => { call('/suppressions').then((d) => setNever(d.suppressions)).catch(() => setNever([])); }, []);
+  const loadNever = useCallback(() => {
+    call('/suppressions').then((d) => { setNever(d.suppressions); setNeverProblem(''); })
+      .catch((e) => setNeverProblem(`The never-email list could not be loaded: ${e.message}`));
+  }, []);
   useEffect(loadNever, [loadNever]);
 
   if (error) return <p className="form-error" role="alert">{error}</p>;
@@ -518,6 +522,17 @@ export function LeadFinderSettings() {
     } catch (e) {
       setProblem(e.message);
       setState('');
+    }
+  }
+
+  async function addNever() {
+    setNeverProblem('');
+    try {
+      await call('/suppressions', 'POST', { value: neverValue });
+      setNeverValue('');
+      loadNever();
+    } catch (e) {
+      setNeverProblem(`${neverValue.trim()} was not added: ${e.message}`);
     }
   }
 
@@ -567,8 +582,9 @@ export function LeadFinderSettings() {
       <p className="admin-muted">Addresses and whole domains that must never get an email from the lead finder: everyone who unsubscribed, and any you add. Nothing on this list is ever sent to, and it is never cleared.</p>
       <div className="admin-actions">
         <input value={neverValue} onChange={(e) => setNeverValue(e.target.value)} placeholder="name@business.com.au or business.com.au" />
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!neverValue.trim()} onClick={async () => { await call('/suppressions', 'POST', { value: neverValue }); setNeverValue(''); loadNever(); }}>Add</button>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={!neverValue.trim()} onClick={addNever}>Add</button>
       </div>
+      {neverProblem ? <p className="form-error" role="alert">{neverProblem}</p> : null}
       <div className="admin-table-wrap">
         <table className="admin-table admin-table-compact">
           <thead><tr><th>Address or domain</th><th>Why</th><th>Since</th></tr></thead>
