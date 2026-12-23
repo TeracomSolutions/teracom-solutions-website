@@ -52,10 +52,13 @@ function synth() {
 }
 
 // chatId and initialMessages: the saved chat this continues (components/AdminAssistantWorkspace.js);
-// onSaved(id, title) when the backend has saved a turn; onNewChat when New chat is pressed here.
-export default function AdminAssistantChat({ chatId = null, initialMessages = [], onSaved, onNewChat, compact = false }) {
+// onSaved(id, title) when the backend has saved a turn; onNewChat when New chat is pressed here;
+// onLeft when an answer has arrived for a chat no longer on the screen; leaving while another chat is being opened.
+export default function AdminAssistantChat({ chatId = null, initialMessages = [], onSaved, onNewChat, onLeft, leaving = false, compact = false }) {
   const [messages, setMessages] = useState(initialMessages);
-  const chatIdRef = useRef(chatId);
+  // The chat on the screen and its number. New chat starts another one, so a late answer still knows its own.
+  const threadRef = useRef({ id: chatId });
+  const leftRef = useRef(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -92,16 +95,31 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
   const pauseTimerRef = useRef(null);
   const abortRef = useRef(null);
 
+  // Stop the microphone and drop what it was still catching. Its handlers are detached first, because
+  // the browser hands over the last words after stop() and they would be sent.
+  function dropMicrophone() {
+    stopRequestedRef.current = true;
+    clearTimeout(pauseTimerRef.current);
+    const recognition = recognitionRef.current;
+    if (!recognition) return;
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    recognition.stop();
+    recognitionRef.current = null;
+    setListening(false);
+  }
+
   useEffect(() => {
+    leftRef.current = false;
     setSpeechSupported(Boolean(recognitionClass()));
     setSynthSupported(Boolean(synth()));
     return () => {
       conversationRef.current = false;
       clearTimeout(listenTimerRef.current);
-      clearTimeout(pauseTimerRef.current);
-      stopRequestedRef.current = true;
-      recognitionRef.current?.stop();
-      abortRef.current?.abort();
+      dropMicrophone();
+      // An answer still being written is not called off: the backend finishes and saves it either way.
+      leftRef.current = true;
       synth()?.cancel();
     };
   }, []);
@@ -140,6 +158,19 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     });
   }
 
+  // Keep the number of the chat an answer was saved under. False when that chat is no longer on the screen.
+  function keepNumber(thread, data, late = false) {
+    if (leftRef.current || threadRef.current !== thread) {
+      onLeft?.();
+      return false;
+    }
+    if (data.chat_id && !(late && thread.id)) {
+      thread.id = data.chat_id;
+      onSaved?.(data.chat_id, data.chat_title);
+    }
+    return true;
+  }
+
   async function send(text) {
     const typed = (text ?? draft).trim();
     const files = attach.items;
@@ -156,24 +187,27 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     dispatch('send');
     const controller = new AbortController();
     abortRef.current = controller;
-    try {
+    const thread = threadRef.current;
+    const ask = async () => {
       const response = await fetch('/api/admin/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: forSend(history.slice(-24)),
           voice: conversationRef.current,
-          chat_id: chatIdRef.current,
+          chat_id: thread.id,
           page: typeof window === 'undefined' ? undefined : window.location.pathname.slice(0, 300),
         }),
-        signal: controller.signal,
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'The assistant did not answer.');
-      if (data.chat_id) {
-        chatIdRef.current = data.chat_id;
-        onSaved?.(data.chat_id, data.chat_title);
-      }
+      return data;
+    };
+    const answer = ask();
+    try {
+      const stopped = new Promise((_, reject) => { controller.signal.addEventListener('abort', () => reject(new Error('Stopped.'))); });
+      const data = await Promise.race([answer, stopped]);
+      if (!keepNumber(thread, data)) return;
       setMessages([...history, { role: 'assistant', content: data.reply, actions: data.actions || [], artifacts: data.artifacts || [], model: data.model, steps: data.steps || [] }]);
       const wantSpeech = readAloudRef.current && Boolean(data.reply);
       dispatch({ type: 'reply', speak: wantSpeech });
@@ -181,12 +215,18 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
       else if (conversationRef.current) listenSoon();
     } catch (err) {
       if (controller.signal.aborted) {
-        // Stop was pressed: the words go back in the box to be corrected.
+        // Stop was pressed: the words go back in the box to be corrected. The backend still
+        // finishes and saves the chat, so its number is kept when it comes.
+        answer.then((data) => keepNumber(thread, data, true)).catch(() => {});
         setMessages(messages);
         setDraft(typed);
         attach.restore(files);
         setNotice('Stopped. If a change was already under way it may still have gone through: check the Audit log under Activity.');
         dispatch('error');
+        return;
+      }
+      if (leftRef.current) {
+        onLeft?.();
         return;
       }
       setError(err.message);
@@ -338,17 +378,7 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     if (!conversationRef.current) return;
     conversationRef.current = false;
     clearTimeout(listenTimerRef.current);
-    clearTimeout(pauseTimerRef.current);
-    stopRequestedRef.current = true;
-    const recognition = recognitionRef.current;
-    if (recognition) {
-      recognition.onresult = null;
-      recognition.onerror = null;
-      recognition.onend = null;
-      recognition.stop();
-      recognitionRef.current = null;
-      setListening(false);
-    }
+    dropMicrophone();
     synth()?.cancel();
     readAloudRef.current = readAloudBeforeRef.current;
     setReadAloud(readAloudBeforeRef.current);
@@ -357,23 +387,22 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     setAvatarState('idle');
   }
 
+  // Another chat has been picked and is loading: stop listening now, not when it opens.
+  useEffect(() => {
+    if (!leaving) return;
+    endConversation('stopped');
+    dropMicrophone();
+    setAvatarState((current) => (current === 'listening' ? 'idle' : current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
+
   // Stop: cuts off everything at once, the conversation, the microphone, the
   // spoken reply and an answer still being written. The words already caught
   // stay in the box so they can be corrected and sent by hand (Robert, 2026-10-17).
   function stopAll() {
-    stopRequestedRef.current = true;
     clearTimeout(listenTimerRef.current);
-    clearTimeout(pauseTimerRef.current);
     endConversation('stopped');
-    const recognition = recognitionRef.current;
-    if (recognition) {
-      recognition.onresult = null;
-      recognition.onerror = null;
-      recognition.onend = null;
-      recognition.stop();
-      recognitionRef.current = null;
-      setListening(false);
-    }
+    dropMicrophone();
     synth()?.cancel();
     abortRef.current?.abort();
     setAvatarState('idle');
@@ -383,13 +412,12 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
     endConversation('stopped');
     setNotice('');
     synth()?.cancel();
-    stopRequestedRef.current = true;
-    recognitionRef.current?.stop();
+    dropMicrophone();
     setMessages([]);
     attach.clear();
     setError('');
     setAvatarState('idle');
-    chatIdRef.current = null;
+    threadRef.current = { id: null };
     onNewChat?.();
   }
 
@@ -428,7 +456,7 @@ export default function AdminAssistantChat({ chatId = null, initialMessages = []
                   {m.keptFiles.map((f, j) => (
                     <span key={f.id}>
                       {j ? ', ' : ''}
-                      <a className="admin-link" href={`/api/admin/assistant/chats/${chatIdRef.current}/files/${f.id}`}>{f.name}</a>
+                      <a className="admin-link" href={`/api/admin/assistant/chats/${threadRef.current.id}/files/${f.id}`}>{f.name}</a>
                     </span>
                   ))}
                 </p>
