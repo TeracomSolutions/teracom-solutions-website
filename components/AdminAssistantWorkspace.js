@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brain, MessageSquare, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 
 import AdminAssistantChat from '@/components/AdminAssistantChat';
@@ -106,6 +106,9 @@ export default function AdminAssistantWorkspace() {
   const [activeId, setActiveId] = useState(null);
   // The open chat's saved messages, and a key that changes only when another chat is opened or a new one started.
   const [opened, setOpened] = useState({ key: 'new-0', messages: [] });
+  // Goes up when a chat that was left while it was answering has been saved, so the list is read again.
+  const [finished, setFinished] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const [listError, setListError] = useState('');
   const [showMemory, setShowMemory] = useState(false);
 
@@ -121,19 +124,30 @@ export default function AdminAssistantWorkspace() {
   useEffect(() => {
     const timer = setTimeout(() => loadChats(query.trim()), query ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [query, loadChats]);
+  }, [query, loadChats, finished]);
+
+  // The latest thing picked: a chat that finishes loading after something else was picked is not shown.
+  const pickRef = useRef(0);
 
   async function openChat(chat) {
-    if (chat.id === activeId) return;
+    const pick = pickRef.current += 1;
+    if (chat.id === activeId) {
+      setLeaving(false);
+      return;
+    }
     setListError('');
+    setLeaving(true);
     try {
       const data = await call(`/api/admin/assistant/chats/${chat.id}`);
+      if (pick !== pickRef.current) return;
       setActiveId(chat.id);
       setCurrentChatId(chat.id);
       setOpened({ key: chat.id, messages: (data.messages || []).map(fromSaved) });
       setShowMemory(false);
     } catch (err) {
-      setListError(err.message);
+      if (pick === pickRef.current) setListError(err.message);
+    } finally {
+      if (pick === pickRef.current) setLeaving(false);
     }
   }
 
@@ -146,6 +160,12 @@ export default function AdminAssistantWorkspace() {
   }, []);
 
   function newChat() {
+    pickRef.current += 1;
+    setLeaving(false);
+    showNewChat();
+  }
+
+  function showNewChat() {
     setActiveId(null);
     setCurrentChatId(null);
     setOpened({ key: `new-${Date.now()}`, messages: [] });
@@ -179,7 +199,7 @@ export default function AdminAssistantWorkspace() {
     try {
       await call(`/api/admin/assistant/chats/${chat.id}`, 'DELETE');
       setChats((current) => (current || []).filter((c) => c.id !== chat.id));
-      if (chat.id === activeId) newChat();
+      if (chat.id === activeId) showNewChat();
     } catch (err) {
       setListError(err.message);
     }
@@ -228,7 +248,7 @@ export default function AdminAssistantWorkspace() {
         )}
       </aside>
       <div className="admin-assistant-main">
-        <AdminAssistantChat key={opened.key} chatId={activeId} initialMessages={opened.messages} onSaved={saved} onNewChat={newChat} />
+        <AdminAssistantChat key={opened.key} chatId={activeId} initialMessages={opened.messages} onSaved={saved} onNewChat={newChat} onLeft={() => setFinished((n) => n + 1)} leaving={leaving} />
       </div>
     </div>
   );
