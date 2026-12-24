@@ -62,9 +62,10 @@ export default async function AdminSocialPage(props) {
 
   // Post it and Email trade customers on Store > Specials: the post comes already written.
   let draft = null;
+  let draftError = '';
   if (specialId || specialsEmail) {
     try {
-      const promos = await listSpecials(token);
+      const { promos } = await listSpecials(token);
       if (specialsEmail) {
         draft = specialsEmailDraft(promos, SITE_ORIGIN);
       } else {
@@ -73,6 +74,7 @@ export default async function AdminSocialPage(props) {
       }
     } catch (err) {
       if (isSessionError(err)) redirect('/admin/login');
+      draftError = 'The specials could not be loaded, so nothing has been written for you. Reload the page to try again.';
     }
   }
 
@@ -116,6 +118,7 @@ export default async function AdminSocialPage(props) {
           ? <p className="form-note-banner" role="status">{xOutcome.text}</p>
           : <p className="form-error" role="alert">{xOutcome.text} <Link href="/admin/connections#social">Open the X card</Link> to try again.</p>
       ) : null}
+      {draftError ? <p className="form-error" role="alert">{draftError}</p> : null}
 
       <AdminTabs
         ariaLabel="Social sections"
