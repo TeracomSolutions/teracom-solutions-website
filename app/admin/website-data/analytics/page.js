@@ -15,7 +15,7 @@ export const metadata = {
 async function AdminSeoAnalyticsPage() {
   const token = await requireAdminToken();
 
-  let initial = { connected: false, email: '', snapshot: null, status: {} };
+  let initial = null;
 
   try {
     initial = await fetchAnalytics(token);
@@ -24,7 +24,7 @@ async function AdminSeoAnalyticsPage() {
       redirect('/admin/login');
     }
     if (isAccessError(error)) return <AdminNoAccess />;
-    // For other errors, we'll show a message in the UI
+    // Any other failure leaves initial empty, and the page says so.
   }
 
   return (
@@ -80,7 +80,7 @@ async function AdminSeoAnalyticsPage() {
 
       <AdminSeoTabs active="analytics" />
 
-      <AdminSeoAnalytics initial={initial} />
+      {initial ? <AdminSeoAnalytics initial={initial} /> : <p className="form-error" role="alert">The Google Analytics figures could not be loaded. Reload the page to try again.</p>}
     </AdminShell>
   );
 }

@@ -4,7 +4,7 @@ import AdminCodeRequests from '@/components/AdminCodeRequests';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminShell from '@/components/AdminShell';
 import { fetchCodeRequests } from '@/lib/api/adminCodeRequests';
-import { requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Assistant|Teracom Solutions', BRAND),
@@ -13,10 +13,11 @@ export const metadata = {
 export default async function AdminAssistantPage() {
   const token = await requireAdminToken();
   let codeRequests = null;
+  let codeRequestsProblem = '';
   try {
     codeRequests = await fetchCodeRequests(token);
-  } catch {
-    codeRequests = null;
+  } catch (err) {
+    codeRequestsProblem = isAccessError(err) ? 'You do not have access to Code changes.' : 'Code changes could not be loaded. Reload the page, or sign in again.';
   }
 
   return (
@@ -48,7 +49,7 @@ export default async function AdminAssistantPage() {
         </AdminHelpIcon>
       </h1>
       <AdminAssistantWorkspace />
-      <AdminCodeRequests initial={codeRequests} />
+      {codeRequestsProblem ? <p className="form-error" role="alert">{codeRequestsProblem}</p> : <AdminCodeRequests initial={codeRequests} />}
     </AdminShell>
   );
 }

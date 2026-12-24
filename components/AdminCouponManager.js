@@ -68,8 +68,9 @@ function saveOnlyActive(value) {
   }
 }
 
-export default function AdminCouponManager({ initialCoupons = [] }) {
+export default function AdminCouponManager({ initialCoupons = [], initialFailed = false }) {
   const [coupons, setCoupons] = useState(initialCoupons);
+  const [loadFailed, setLoadFailed] = useState(initialFailed);
   const [form, setForm] = useState(BLANK);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -121,8 +122,10 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
       const res = await fetch('/api/admin/coupons');
       const data = await res.json();
       if (res.ok) setCoupons(data.coupons || []);
+      setLoadFailed(!res.ok);
     } catch {
-      // Leave the list as it was; the page still works for creating.
+      // Leave the list as it was and say so; the page still works for creating.
+      setLoadFailed(true);
     }
   }, []);
 
@@ -435,8 +438,13 @@ export default function AdminCouponManager({ initialCoupons = [] }) {
         <BadgePercent size={18} strokeWidth={2} aria-hidden="true" /> Existing codes
       </h2>
 
+      {loadFailed ? (
+        <p className="form-error" role="alert">
+          {coupons.length ? 'The codes could not be loaded again, so this list may be out of date.' : 'The codes could not be loaded.'} Reload the page to try again.
+        </p>
+      ) : null}
       {coupons.length === 0 ? (
-        <p className="form-note">No codes yet.</p>
+        loadFailed ? null : <p className="form-note">No codes yet.</p>
       ) : shown.length === 0 ? (
         <p className="form-note">No active codes. Untick Show only active coupons to see every code.</p>
       ) : (
