@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { STARTED_FIELD, TRAP_FIELD } from '@/lib/formGuard';
+import { ELAPSED_FIELD, STARTED_FIELD, TRAP_FIELD } from '@/lib/formGuard';
 
 // The invisible half of the spam guard (lib/formGuard.js): a field no
 // person sees, kept out of the tab order and away from screen readers, that
@@ -23,13 +23,22 @@ function Trap({ inputRef }) {
 // For a plain HTML form that posts itself (the contact form).
 export default function FormGuard() {
   const [started, setStarted] = useState('');
+  const elapsedRef = useRef(null);
   useEffect(() => {
     setStarted(String(Date.now()));
+    // Counted by the page, not read from the computer's clock, which can be wrong.
+    const opened = performance.now();
+    const field = elapsedRef.current;
+    const form = field.form;
+    const fill = () => { field.value = String(Math.round(performance.now() - opened)); };
+    form?.addEventListener('submit', fill);
+    return () => form?.removeEventListener('submit', fill);
   }, []);
   return (
     <>
       <Trap />
       <input type="hidden" name={STARTED_FIELD} value={started} />
+      <input type="hidden" name={ELAPSED_FIELD} ref={elapsedRef} defaultValue="" />
     </>
   );
 }
@@ -39,12 +48,15 @@ export default function FormGuard() {
 export function useFormGuard() {
   const trapRef = useRef(null);
   const startedRef = useRef(0);
+  const openedRef = useRef(null);
   useEffect(() => {
     startedRef.current = Date.now();
+    openedRef.current = performance.now();
   }, []);
   const values = useCallback(() => ({
     [TRAP_FIELD]: trapRef.current ? trapRef.current.value : '',
     [STARTED_FIELD]: startedRef.current || null,
+    [ELAPSED_FIELD]: openedRef.current === null ? null : Math.round(performance.now() - openedRef.current),
   }), []);
   return { fields: <Trap inputRef={trapRef} />, values };
 }

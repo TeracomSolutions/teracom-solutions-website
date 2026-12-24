@@ -9,7 +9,7 @@ import {
   visibleDeclarations,
   visibleSteps,
 } from '@/lib/accountApplication';
-import { STARTED_FIELD, TRAP_FIELD, checkSubmission } from '@/lib/formGuard';
+import { ELAPSED_FIELD, NOT_SENT_MESSAGE, STARTED_FIELD, TRAP_FIELD, checkSubmission, onlyTimer } from '@/lib/formGuard';
 import { TURNSTILE_FAILED_MESSAGE, verifyTurnstile } from '@/lib/turnstile';
 
 // A trade account application.
@@ -78,9 +78,11 @@ export async function POST(req) {
   // The keyless spam guard, hidden field and timer only: an application is
   // full of names, addresses and web sites that the text rules would trip.
   const guard = body?.guard && typeof body.guard === 'object' ? body.guard : {};
-  const verdict = checkSubmission({ trap: guard[TRAP_FIELD], started: guard[STARTED_FIELD] });
+  const verdict = checkSubmission({ trap: guard[TRAP_FIELD], started: guard[STARTED_FIELD], elapsed: guard[ELAPSED_FIELD] });
   if (verdict.spam) {
     console.warn('Account application looked like spam', verdict.reasons.join(','), clientIpFromRequest(req));
+    // Caught only by its timer, it may be a person: say it was not sent.
+    if (onlyTimer(verdict.reasons)) return NextResponse.json({ error: NOT_SENT_MESSAGE }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
 

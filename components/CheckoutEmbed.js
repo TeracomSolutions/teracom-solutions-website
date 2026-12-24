@@ -20,7 +20,7 @@ import { readWaitConsent } from '@/lib/waitConsent';
 // Stripe rather than from whatever actually brought the customer in.
 
 export default function CheckoutEmbed() {
-  const { lines, totalItems, coupon } = useCart();
+  const { lines, coupon, state } = useCart();
   const [error, setError] = useState('');
   const stripePromise = getStripe();
 
@@ -51,7 +51,24 @@ export default function CheckoutEmbed() {
     return data.clientSecret;
   }, [lines, coupon]);
 
-  if (totalItems === 0) {
+  // Payment starts only once every item is known, so an order never goes ahead with some left out.
+  if (state === 'loading') {
+    return (
+      <div className="checkout-notice" role="status">
+        <p>Loading your cart…</p>
+      </div>
+    );
+  }
+
+  if (state === 'unavailable') {
+    return (
+      <div className="checkout-notice" role="alert">
+        <p>We could not load your cart. Your items are still saved on this device. Please refresh the page in a moment.</p>
+      </div>
+    );
+  }
+
+  if (state === 'empty') {
     return (
       <div className="checkout-notice">
         <p>Your cart is empty.</p>

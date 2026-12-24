@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/client';
 import { submitLead } from '@/lib/api/leads';
 import { checkSharedRateLimit, clientIpFromRequest, rateLimitResponse } from '@/lib/rateLimit';
 import { findRequestForm, formatSubmission, valueFields } from '@/lib/requestForms';
-import { STARTED_FIELD, TRAP_FIELD, checkSubmission, textValues } from '@/lib/formGuard';
+import { ELAPSED_FIELD, NOT_SENT_MESSAGE, STARTED_FIELD, TRAP_FIELD, checkSubmission, onlyTimer, textValues } from '@/lib/formGuard';
 import { TURNSTILE_FAILED_MESSAGE, verifyTurnstile } from '@/lib/turnstile';
 
 // Service and password-reset requests.
@@ -77,11 +77,14 @@ export async function POST(req) {
   const verdict = checkSubmission({
     trap: guard[TRAP_FIELD],
     started: guard[STARTED_FIELD],
+    elapsed: guard[ELAPSED_FIELD],
     texts: textValues(values),
     names: [values.name].filter((v) => typeof v === 'string'),
   });
   if (verdict.spam) {
     console.warn('Request looked like spam', form.slug, verdict.reasons.join(','), clientIpFromRequest(req));
+    // Caught only by its timer, it may be a person: say it was not sent.
+    if (onlyTimer(verdict.reasons)) return NextResponse.json({ error: NOT_SENT_MESSAGE }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
 
