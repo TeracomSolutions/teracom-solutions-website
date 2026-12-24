@@ -17,9 +17,10 @@ export default function UnsubscribeForm({ customerId, token }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ customer_id: customerId, token }),
       });
-      setState(response.ok ? 'done' : 'invalid');
+      // Only a 400 means the link itself was refused; anything else is a fault that may pass.
+      setState(response.ok ? 'done' : response.status === 400 ? 'invalid' : 'fault');
     } catch {
-      setState('invalid');
+      setState('fault');
     }
   }
 
@@ -34,11 +35,14 @@ export default function UnsubscribeForm({ customerId, token }) {
     );
   }
   return (
-    <div className="admin-actions">
-      <button type="button" className="btn btn-primary" onClick={stop} disabled={state === 'busy'}>
-        {state === 'busy' ? 'One moment…' : 'Stop marketing emails'}
-      </button>
-      <Link className="btn btn-secondary" href="/">Keep them</Link>
-    </div>
+    <>
+      {state === 'fault' ? <p className="form-error" role="alert">Something went wrong and your request did not go through. Please try again.</p> : null}
+      <div className="admin-actions">
+        <button type="button" className="btn btn-primary" onClick={stop} disabled={state === 'busy'}>
+          {state === 'busy' ? 'One moment…' : 'Stop marketing emails'}
+        </button>
+        <Link className="btn btn-secondary" href="/">Keep them</Link>
+      </div>
+    </>
   );
 }
