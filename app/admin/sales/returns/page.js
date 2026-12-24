@@ -5,8 +5,9 @@ import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminRaiseReturn from '@/components/AdminRaiseReturn';
 import AdminReturns from '@/components/AdminReturns';
 import AdminSalesTabs from '@/components/AdminSalesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchOrderReturns, fetchReturns } from '@/lib/api/adminReturns';
 
 export const metadata = {
@@ -25,6 +26,7 @@ export default async function AdminReturnsPage({ searchParams }) {
     if (/^[0-9a-f-]{36}$/i.test(order)) raise = await fetchOrderReturns(token, order);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     error = 'Unable to load returns from the backend.';
   }
 

@@ -4,9 +4,10 @@ import { notFound, redirect } from 'next/navigation';
 
 import AdminFormEditor from '@/components/AdminFormEditor';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchFormEdits } from '@/lib/api/forms';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { findOnlineForm } from '@/lib/onlineForms';
 import { TERMS_VERSION } from '@/lib/termsDocument';
 import { staffMe } from '@/lib/api/adminAuth';
@@ -29,6 +30,7 @@ export default async function AdminFormTemplatePage(props) {
     edits = (data?.forms || {})[form.key] || null;
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'The saved changes could not be loaded from the backend, so this shows the form as built and cannot be saved.';
   }
   const me = await staffMe(token).catch(() => null);

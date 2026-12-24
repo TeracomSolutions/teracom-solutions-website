@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation';
 
 import AdminCatalogGrid from '@/components/AdminCatalogGrid';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { fetchSupplierPricing } from '@/lib/api/adminPricing';
 import { fetchFacets, fetchSheet } from '@/lib/api/adminSheet';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { DEFAULT_FILTERS, sheetParams } from '@/lib/sheetQuery';
 
 export const metadata = {
@@ -25,19 +26,25 @@ export default async function AdminCatalogPage() {
   let initial = { total: 0, skip: 0, limit: 100, tiers: [], products: [] };
   let facets = { total: 0, active: 0, live: 0, categories: [] };
   let suppliers = [];
+  let suppliersRefused = false;
   let loadError = '';
 
   try {
     const [sheet, facetCounts, supplierSummaries] = await Promise.all([
       fetchSheet(token, sheetParams(DEFAULT_FILTERS)),
       fetchFacets(token),
-      fetchSupplierPricing(token),
+      fetchSupplierPricing(token).catch((err) => {
+        if (!isAccessError(err)) throw err;
+        suppliersRefused = true;
+        return [];
+      }),
     ]);
     initial = sheet;
     facets = facetCounts;
     suppliers = supplierSummaries;
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the catalogue from the backend.';
   }
 
@@ -73,7 +80,10 @@ export default async function AdminCatalogPage() {
       <p className="lead">Every product with cost, RRP, margin and tier prices. Tick products and press Go live to put them on the website; edit in place, add a one-off, or re-price a set from cost.</p>
 
       {loadError ? <p className="form-error" role="alert">{loadError}</p> : (
-        <AdminCatalogGrid initial={initial} facets={facets} suppliers={suppliers} />
+        <>
+          {suppliersRefused ? <p className="form-error" role="status">You do not have access to Pricing, which holds the supplier list, so suppliers are not shown below. Saving a product leaves its supplier as it is.</p> : null}
+          <AdminCatalogGrid initial={initial} facets={facets} suppliers={suppliers} />
+        </>
       )}
     </AdminShell>
   );

@@ -2,6 +2,7 @@ import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSocialCalendar from '@/components/AdminSocialCalendar';
 import AdminSocialCustomers from '@/components/AdminSocialCustomers';
@@ -14,7 +15,7 @@ import { connectOutcome } from '@/lib/socialFormat';
 import { listSpecials } from '@/lib/api/adminSpecials';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { specialPostDraft, specialsEmailDraft } from '@/lib/specials';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Social|Teracom Solutions', BRAND),
@@ -35,6 +36,7 @@ export default async function AdminSocialPage(props) {
     [accounts, updates] = await Promise.all([listSocialAccounts(token), listSocialUpdates(token)]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the social accounts from the backend.';
   }
 

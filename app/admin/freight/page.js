@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation';
 
 import AdminFreightSettings from '@/components/AdminFreightSettings';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { getFreightSettings } from '@/lib/api/adminFreight';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Freight|Teracom Solutions', BRAND),
@@ -21,6 +22,7 @@ export default async function AdminFreightPage() {
     settings = await getFreightSettings(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the freight settings from the backend.';
   }
 

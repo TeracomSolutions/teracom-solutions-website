@@ -5,10 +5,11 @@ import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminResourceSources from '@/components/AdminResourceSources';
 import AdminResourceUpload from '@/components/AdminResourceUpload';
 import AdminResourcesTabs from '@/components/AdminResourcesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchSupplierPricing } from '@/lib/api/adminPricing';
 import { fetchResourceSources, resourceBrands } from '@/lib/api/adminResources';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Resources|Teracom Solutions', BRAND),
@@ -20,10 +21,18 @@ export default async function AdminResourcesPage() {
   let sources = [];
   let suppliers = [];
   let brands = [];
+  let suppliersRefused = false;
   let loadError = '';
 
   try {
-    [sources, suppliers] = await Promise.all([fetchResourceSources(token), fetchSupplierPricing(token)]);
+    [sources, suppliers] = await Promise.all([
+      fetchResourceSources(token),
+      fetchSupplierPricing(token).catch((err) => {
+        if (!isAccessError(err)) throw err;
+        suppliersRefused = true;
+        return [];
+      }),
+    ]);
     // Load brands for the upload form
     try {
       brands = await resourceBrands(token);
@@ -32,6 +41,7 @@ export default async function AdminResourcesPage() {
     }
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load Resources from the backend.';
   }
 
@@ -70,6 +80,7 @@ export default async function AdminResourcesPage() {
 
       {loadError ? <p className="form-error" role="alert">{loadError}</p> : (
         <>
+          {suppliersRefused ? <p className="form-error" role="status">You do not have access to Pricing, which holds the supplier list, so no suppliers are listed on the forms below. Saving a website leaves its supplier as it is.</p> : null}
           <AdminResourceUpload brands={brands} />
           <AdminResourceSources sources={sources} suppliers={suppliers} />
         </>

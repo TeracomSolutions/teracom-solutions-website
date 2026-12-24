@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminNewsArticles from '@/components/AdminNewsArticles';
 import AdminResourcesTabs from '@/components/AdminResourcesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchNewsArticlesAdmin } from '@/lib/api/adminIndustryNews';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { BRAND, retitle } from '@/lib/brand';
 
 export const metadata = {
@@ -24,6 +25,7 @@ export default async function AdminArticlesPage(props) {
     data = await fetchNewsArticlesAdmin(token, status);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the articles from the backend.';
   }
 

@@ -3,10 +3,11 @@ import { notFound, redirect } from 'next/navigation';
 
 import AdminNewsArticleEditor from '@/components/AdminNewsArticleEditor';
 import AdminResourcesTabs from '@/components/AdminResourcesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { ApiError } from '@/lib/api/client';
 import { fetchNewsArticleAdmin } from '@/lib/api/adminIndustryNews';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { BRAND, retitle } from '@/lib/brand';
 
 export const metadata = {
@@ -22,6 +23,7 @@ export default async function AdminArticlePage(props) {
     article = await fetchNewsArticleAdmin(token, params.id);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
   }

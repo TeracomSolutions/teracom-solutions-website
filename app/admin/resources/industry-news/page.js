@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminNewsSources from '@/components/AdminNewsSources';
 import AdminResourcesTabs from '@/components/AdminResourcesTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchNewsSourcesAdmin } from '@/lib/api/adminIndustryNews';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { BRAND, retitle } from '@/lib/brand';
 
 export const metadata = {
@@ -20,6 +21,7 @@ export default async function AdminIndustryNewsPage() {
     data = await fetchNewsSourcesAdmin(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the Industry news publications from the backend.';
   }
 

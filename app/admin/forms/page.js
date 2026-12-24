@@ -4,10 +4,11 @@ import { redirect } from 'next/navigation';
 
 import AdminFormDelivery from '@/components/AdminFormDelivery';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchFormDelivery, fetchFormEdits, fetchFormSubmissions } from '@/lib/api/forms';
 import { hasEdits } from '@/lib/onlineForms/edits';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { setAdminZone } from '@/lib/adminFormat';
 import { zoneFor } from '@/lib/api/adminTime';
 import { ONLINE_FORMS } from '@/lib/onlineForms';
@@ -39,6 +40,7 @@ export default async function AdminFormsPage({ searchParams }) {
     rows = data?.submissions || [];
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the forms from the backend.';
   }
   let edits = null;

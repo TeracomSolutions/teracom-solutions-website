@@ -2,11 +2,12 @@ import { BRAND, retitle } from '@/lib/brand';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSalesTabs from '@/components/AdminSalesTabs';
 import AdminTestTools from '@/components/AdminTestTools';
 
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchScenarios, fetchTestRecords } from '@/lib/api/adminTestTools';
 
 export const metadata = {
@@ -28,6 +29,7 @@ export default async function AdminTestToolsPage() {
     ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the test tools from the backend.';
   }
 

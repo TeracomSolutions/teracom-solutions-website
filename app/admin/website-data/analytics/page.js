@@ -1,10 +1,11 @@
 import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSeoTabs from '@/components/AdminSeoTabs';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminSeoAnalytics from '@/components/AdminSeoAnalytics';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchAnalytics } from '@/lib/api/adminSeoInsights';
 
 export const metadata = {
@@ -22,6 +23,7 @@ async function AdminSeoAnalyticsPage() {
     if (isSessionError(error)) {
       redirect('/admin/login');
     }
+    if (isAccessError(error)) return <AdminNoAccess />;
     // For other errors, we'll show a message in the UI
   }
 

@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 import AdminFeedback from '@/components/AdminFeedback';
 import AdminMarketing from '@/components/AdminMarketing';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchFeedback, fetchMarketing } from '@/lib/api/adminMarketing';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { BRAND, retitle } from '@/lib/brand';
 
 export const metadata = {
@@ -19,6 +20,7 @@ export default async function AdminMarketingPage() {
     data = await fetchMarketing(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
   }
   let feedback = null;
   try {

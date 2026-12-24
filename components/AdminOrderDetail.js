@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { stepLabel, statusLabel, statusTone, nextStep, stepButtons, describeCall, callSummary, cents, orderStatusLabel, orderStatusTone } from '@/lib/orderView';
+import { stepLabel, statusLabel, statusTone, nextStep, stepButtons, stepOutcome, describeCall, callSummary, cents, orderStatusLabel, orderStatusTone } from '@/lib/orderView';
 import { formatDateTime } from '@/lib/adminFormat';
 import OrderStageStrip from '@/components/OrderStageStrip';
 
@@ -49,7 +49,9 @@ export default function AdminOrderDetail({ detail }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'That did not work');
 
-      setMessage(`Step ${stepName} ${action}d successfully.`);
+      const outcome = stepOutcome(stepName, action, data);
+      setMessage(outcome.message || '');
+      setError(outcome.error || '');
       router.refresh();
     } catch (err) {
       setError(err.message);

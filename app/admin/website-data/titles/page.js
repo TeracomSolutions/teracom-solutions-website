@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminSeoTabs from '@/components/AdminSeoTabs';
 import AdminSeoTitles from '@/components/AdminSeoTitles';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchTitles } from '@/lib/api/adminSeoInsights';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Website Data titles|Teracom Solutions', BRAND),
@@ -21,6 +22,7 @@ export default async function AdminSeoTitlesPage() {
     initial = await fetchTitles(token, 'proposed');
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the list from the backend.';
   }
 

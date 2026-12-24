@@ -8,6 +8,7 @@ import AdminColumnMatch from '@/components/AdminColumnMatch';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminImportUploadButton from '@/components/AdminImportUploadButton';
 import AdminRemoveUploadButton from "@/components/AdminRemoveUploadButton";
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import AdminSupplierFeeds from '@/components/AdminSupplierFeeds';
@@ -17,7 +18,7 @@ import { fetchSupplierFeeds } from '@/lib/api/adminSupplierFeeds';
 import { fetchSupplier, fetchSupplierCategories, fetchSupplierUploads } from '@/lib/api/adminSuppliers';
 import { fetchSupplierOrdering } from '@/lib/api/adminSupplierOrdering';
 import { formatDateTime, humanise } from '@/lib/adminFormat';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Supplier data feed|Teracom Solutions', BRAND),
@@ -49,6 +50,7 @@ export default async function AdminSupplierPage({ params }) {
     ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load this supplier from the backend.';
   }
 
