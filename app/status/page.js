@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation';
 import { BACKEND_API_URL } from '@/lib/config';
 
 // Public status page (Robert, 2026-11-02: turn it on). On unless STATUS_PAGE=off is set for the
-// site. Everything on it is checked live when the page is loaded; nothing is claimed that is not
-// true today. Search engines leave it out: a page that changes every load is no use in results.
+// site. It says only what was checked: that this page loaded, and that the store and accounts service
+// and its database answered. An answer is kept for 30 seconds, so repeated visits do not check again each time. Search engines leave it out: a page that changes every load is no use in results.
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
@@ -17,9 +17,11 @@ async function backendHealth() {
   const started = Date.now();
   try {
     const response = await fetch(`${BACKEND_API_URL}/healthz`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-    return { ok: response.ok, ms: Date.now() - started };
-  } catch {
-    return { ok: false, ms: null };
+    if (response.ok) return { ok: true, detail: `The service and its database answered in ${Date.now() - started} ms.` };
+    return { ok: false, detail: `The service answered, but said it is not working properly (code ${response.status}). Please try again in a few minutes.` };
+  } catch (error) {
+    const late = error?.name === 'TimeoutError';
+    return { ok: false, detail: `The service ${late ? 'did not answer within 5 seconds' : 'could not be reached'}. Please try again in a few minutes.` };
   }
 }
 
@@ -30,6 +32,17 @@ async function backendVersion() {
   } catch {
     return null;
   }
+}
+
+const KEEP_MS = 30 * 1000;
+let saved = null; // { at, answer }
+
+function check() {
+  if (!saved || Date.now() - saved.at >= KEEP_MS) {
+    const at = Date.now();
+    saved = { at, answer: Promise.all([backendHealth(), backendVersion()]).then(([health, version]) => ({ at, health, version })) };
+  }
+  return saved.answer;
 }
 
 function Row({ name, ok, detail }) {
@@ -44,25 +57,26 @@ function Row({ name, ok, detail }) {
 
 export default async function StatusPage() {
   if (process.env.STATUS_PAGE === 'off') notFound();
-  const [health, version] = await Promise.all([backendHealth(), backendVersion()]);
-  const checked = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Sydney', dateStyle: 'medium', timeStyle: 'short' });
+  const { at, health, version } = await check();
+  const checked = new Date(at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', dateStyle: 'medium', timeStyle: 'short' });
   return (
     <main id="main-content" className="section status-page">
       <div className="container">
         <span className="eyebrow">Service status</span>
-        <h1>{health.ok ? 'Everything is working' : 'Some services are having problems'}</h1>
-        <p className="lead">Checked just now, {checked} Sydney time. Reload the page to check again.</p>
+        <h1>{health.ok ? 'The website and store are answering' : 'The online store is having problems'}</h1>
+        <p className="lead">Checked {checked} Sydney time. A check is kept for 30 seconds; reload the page after that to check again.</p>
         <table className="status-table">
           <thead><tr><th>Service</th><th>Now</th><th>Detail</th></tr></thead>
           <tbody>
             <Row name="Website" ok detail="This page loaded, so the website is answering." />
             <Row
-              name="Online store, accounts and checkout"
+              name="Online store and accounts"
               ok={health.ok}
-              detail={health.ok ? `Answered in ${health.ms} ms.` : 'Did not answer within 5 seconds. Please try again in a few minutes.'}
+              detail={health.detail}
             />
           </tbody>
         </table>
+        <p className="status-detail">Not checked here: card payments, emails, stock and price updates, and deliveries.</p>
 
         <h2>How we look after your information</h2>
         <ul className="status-list">
