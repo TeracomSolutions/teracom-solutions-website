@@ -7,6 +7,7 @@ import { orderStatusLabel, orderPreview, canSubmit } from '../lib/marketplaceVie
 export default function MarketplaceOrders({ status }) {
   const [orders, setOrders] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [provider, setProvider] = useState(status.providers?.length ? status.providers[0].name : '');
   const [confirmed, setConfirmed] = useState({});
@@ -16,6 +17,7 @@ export default function MarketplaceOrders({ status }) {
 
   async function load() {
     const res = await marketplaceRequest('orders');
+    setLoadFailed(!res.ok);
     if (res.ok) {
       setOrders(res.data.orders || []);
       setLoaded(true);
@@ -115,7 +117,12 @@ export default function MarketplaceOrders({ status }) {
         <p className="form-error" role="alert">{error}</p>
       )}
 
-      {!loaded && <p className="admin-muted">Loading...</p>}
+      {loadFailed && (
+        <p className="form-error" role="alert">
+          {loaded ? 'The supplier orders could not be loaded again, so this list may be out of date.' : 'The supplier orders could not be loaded.'} Reload the page to try again.
+        </p>
+      )}
+      {!loaded && !loadFailed && <p className="admin-muted">Loading...</p>}
 
       {loaded && orders.length === 0 && (
         <p className="admin-muted">No supplier orders yet.</p>

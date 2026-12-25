@@ -6,6 +6,9 @@ export default function ContactForm({ preselectedInterest = '', preselectedMessa
     <form className="contact-form" action="/api/leads" method="post">
       <input type="hidden" name="return_to" value={returnTo} />
       <FormGuard />
+      <noscript>
+        <p className="form-error">This form needs JavaScript, which is off in your browser. Please email <a href="mailto:sales@teracomsolutions.com.au">sales@teracomsolutions.com.au</a> instead.</p>
+      </noscript>
       <TurnstileWidget />
       <div className="field">
         <label htmlFor="lead-name">Name</label>

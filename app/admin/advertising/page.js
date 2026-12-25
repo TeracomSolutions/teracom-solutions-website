@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 
 import AdminAdvertising from '@/components/AdminAdvertising';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchAdvertising } from '@/lib/api/adminAdvertising';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Advertising|Teracom Solutions', BRAND),
@@ -18,6 +19,7 @@ export default async function AdminAdvertisingPage() {
     data = await fetchAdvertising(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
   }
 
   return (

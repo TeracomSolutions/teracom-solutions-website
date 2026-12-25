@@ -1,10 +1,11 @@
 import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSeoTabs from '@/components/AdminSeoTabs';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminSeoAnalytics from '@/components/AdminSeoAnalytics';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchAnalytics } from '@/lib/api/adminSeoInsights';
 
 export const metadata = {
@@ -14,7 +15,7 @@ export const metadata = {
 async function AdminSeoAnalyticsPage() {
   const token = await requireAdminToken();
 
-  let initial = { connected: false, email: '', snapshot: null, status: {} };
+  let initial = null;
 
   try {
     initial = await fetchAnalytics(token);
@@ -22,7 +23,8 @@ async function AdminSeoAnalyticsPage() {
     if (isSessionError(error)) {
       redirect('/admin/login');
     }
-    // For other errors, we'll show a message in the UI
+    if (isAccessError(error)) return <AdminNoAccess />;
+    // Any other failure leaves initial empty, and the page says so.
   }
 
   return (
@@ -78,7 +80,7 @@ async function AdminSeoAnalyticsPage() {
 
       <AdminSeoTabs active="analytics" />
 
-      <AdminSeoAnalytics initial={initial} />
+      {initial ? <AdminSeoAnalytics initial={initial} /> : <p className="form-error" role="alert">The Google Analytics figures could not be loaded. Reload the page to try again.</p>}
     </AdminShell>
   );
 }

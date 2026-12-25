@@ -5,11 +5,12 @@ import { redirect } from 'next/navigation';
 import AdminAddSupplierForm from '@/components/AdminAddSupplierForm';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminRemoveButton from '@/components/AdminRemoveButton';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { fetchAllSuppliers } from '@/lib/api/adminSuppliers';
 import { formatDateTime, humanise } from '@/lib/adminFormat';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Data Feeds|Teracom Solutions', BRAND),
@@ -28,6 +29,7 @@ export default async function AdminDataFeedsPage() {
     suppliers = await fetchAllSuppliers(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the suppliers from the backend.';
   }
 

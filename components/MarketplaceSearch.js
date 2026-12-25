@@ -9,6 +9,7 @@ export default function MarketplaceSearch({ status, suppliers, selected, default
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searched, setSearched] = useState(false);
+  const [resultsFrom, setResultsFrom] = useState(''); // the supplier the results came from
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -48,9 +49,11 @@ export default function MarketplaceSearch({ status, suppliers, selected, default
     setBusy(true);
     setError('');
     setMessage('');
+    const provider = selected;
     try {
-      const res = await marketplaceRequest('search', { query: { provider: selected, q: query } });
+      const res = await marketplaceRequest('search', { query: { provider, q: query } });
       if (res.ok) {
+        setResultsFrom(provider);
         setResults(res.data.products || []);
         setSearched(true);
       } else {
@@ -92,7 +95,7 @@ export default function MarketplaceSearch({ status, suppliers, selected, default
       const res = await marketplaceRequest('import', {
         method: 'POST',
         body: {
-          provider: provider,
+          provider: resultsFrom,
           provider_product_id: row.provider_product_id,
           markup_percent: Number(d.markup),
           shipping_cents: Number(d.shipping)

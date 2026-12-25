@@ -2,11 +2,12 @@ import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSpecials from '@/components/AdminSpecials';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { listSpecials } from '@/lib/api/adminSpecials';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Specials|Teracom Solutions', BRAND),
@@ -22,6 +23,7 @@ export default async function AdminSpecialsPage() {
     promos = (await listSpecials(token)).promos || [];
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the specials from the backend.';
   }
 

@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation';
 
 import AdminContent from '@/components/AdminContent';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { listContent } from '@/lib/api/adminContent';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Photos & text|Teracom Solutions', BRAND),
@@ -21,6 +22,7 @@ export default async function AdminContentPage() {
     initial = await listContent(token, 'attention');
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the list from the backend.';
   }
 

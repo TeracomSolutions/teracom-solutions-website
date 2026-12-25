@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import AdminTabs from '@/components/AdminTabs';
 import {
   ACTION_TEXT, MODE_TEXT, actionsFor, campaignPayload, centsToDollars, charsLeft, dollarsToCents, emptyCampaign,
-  formFromCampaign, money, ratio, statusText, statusTone,
+  formFromCampaign, money, ratio, resultsPayload, rulesPayload, statusText, statusTone,
 } from '@/lib/advertisingView';
 
 // Admin -> Advertising: make ads, send them to the platform switched off, put them live by hand inside
@@ -152,16 +152,19 @@ function CampaignForm({ initial, platforms, onSave, onCancel, busy }) {
   );
 }
 
-function RecordForm({ campaign, today, onSave, onCancel, busy }) {
+function RecordForm({ campaign, today, onSave, onCancel, busy, setNotice }) {
   const [form, setForm] = useState({ day: today, spend: '', clicks: '', impressions: '', conversions: '', revenue: '' });
   const set = (name) => (event) => setForm({ ...form, [name]: event.target.value });
   function submit(event) {
     event.preventDefault();
-    onSave({
-      day: form.day, spend_cents: dollarsToCents(form.spend) || 0, clicks: Number(form.clicks) || 0,
-      impressions: Number(form.impressions) || 0, conversions: Number(form.conversions) || 0,
-      revenue_cents: dollarsToCents(form.revenue) || 0,
-    });
+    let body;
+    try {
+      body = resultsPayload(form);
+    } catch (err) {
+      setNotice({ error: err.message });
+      return;
+    }
+    onSave(body);
   }
   return (
     <form className="admin-form ads-record" onSubmit={submit}>
@@ -285,7 +288,7 @@ function CampaignsTab({ data, busy, run, setNotice }) {
                     {c.last_error ? <p className="form-error ads-row-note">{c.last_error}</p> : null}
                     {c.paused_reason && c.status !== 'live' ? <p className="admin-muted ads-row-note">{c.paused_reason}</p> : null}
                     {recording === c.id ? (
-                      <RecordForm campaign={c} today={data.today} busy={busy} onSave={(body) => record(c, body)} onCancel={() => setRecording(null)} />
+                      <RecordForm campaign={c} today={data.today} busy={busy} onSave={(body) => record(c, body)} onCancel={() => setRecording(null)} setNotice={setNotice} />
                     ) : null}
                   </td>
                   <td><span className={`admin-status is-${statusTone(c.status)}`}>{statusText(c.status)}</span></td>
@@ -471,7 +474,7 @@ function PlatformsTab({ data, busy, run }) {
   );
 }
 
-function RulesTab({ data, busy, run }) {
+function RulesTab({ data, busy, run, setNotice }) {
   const rules = data.rules;
   const [form, setForm] = useState({
     mode: rules.mode, total: rules.monthly_cap_total ?? '', cost: rules.max_cost_per_sale ?? '', judge: rules.judge_after ?? '',
@@ -482,12 +485,14 @@ function RulesTab({ data, busy, run }) {
 
   function save(event) {
     event.preventDefault();
-    const num = (v) => (v === '' || v === null ? null : Number(v));
-    run(() => call('rules', 'PUT', {
-      mode: form.mode, monthly_cap_total: num(form.total), max_cost_per_sale: num(form.cost), judge_after: num(form.judge) ?? 0,
-      pause_out_of_stock: form.stock, pause_below_cost: form.below,
-      caps: Object.fromEntries(Object.entries(form.caps).map(([k, v]) => [k, num(v)])),
-    }), 'Rules saved.');
+    let body;
+    try {
+      body = rulesPayload(form, data.platforms);
+    } catch (err) {
+      setNotice({ error: err.message });
+      return;
+    }
+    run(() => call('rules', 'PUT', body), 'Rules saved.');
   }
 
   const month = data.month;
@@ -583,7 +588,7 @@ export default function AdminAdvertising({ initial }) {
         { key: 'campaigns', label: 'Campaigns', content: <CampaignsTab data={data} busy={busy} run={run} setNotice={setNotice} /> },
         { key: 'results', label: 'Results', content: <ResultsTab data={data} busy={busy} run={run} reloadKey={reloadKey} /> },
         { key: 'platforms', label: 'Platforms', content: <PlatformsTab data={data} busy={busy} run={run} /> },
-        { key: 'rules', label: 'Rules', content: <RulesTab data={data} busy={busy} run={run} /> },
+        { key: 'rules', label: 'Rules', content: <RulesTab data={data} busy={busy} run={run} setNotice={setNotice} /> },
       ]} />
     </div>
   );

@@ -10,7 +10,7 @@ import { fetchMerchant } from '@/lib/api/adminSeoInsights';
 import { getAllProducts } from '@/lib/catalogue';
 import { summarise, FEED_CODES, listProducts } from '@/lib/shoppingFeed';
 import { SITE_ORIGIN } from '@/lib/seo';
-import { requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Website Data shopping|Teracom Solutions', BRAND),
@@ -21,11 +21,13 @@ export default async function AdminSeoShoppingPage() {
 
   let initial = { summary: { hardware: 0, ready: 0, counts: {}, codes: [] }, total: 0, products: [] };
   let merchant = null;
+  let merchantProblem = '';
   let loadError = '';
   try {
     merchant = await fetchMerchant(token);
   } catch (err) {
-    merchant = null;
+    merchantProblem = isAccessError(err) ? 'You do not have access to what Google Merchant Center says about the products.'
+      : 'What Google Merchant Center says about the products could not be loaded. Reload the page, or sign in again.';
   }
   try {
     const products = await getAllProducts();
@@ -78,6 +80,7 @@ export default async function AdminSeoShoppingPage() {
       <AdminSeoTabs />
 
       {merchant ? <AdminSeoMerchant initial={merchant} /> : null}
+      {merchantProblem ? <p className="form-error" role="alert">{merchantProblem}</p> : null}
       {loadError ? <p className="form-error" role="alert">{loadError}</p> : <AdminSeoShopping initial={initial} feedUrl={SITE_ORIGIN + '/feeds/google-shopping.xml'} />}
     </AdminShell>
   );

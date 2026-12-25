@@ -83,7 +83,7 @@ function Progress({ current }) {
 }
 
 export default function CartView({ isMember = false, customer = null, savedPostcode = '' }) {
-  const { lines, totalItems, totalCents: rrpTotalCents, updateQuantity, removeItem, coupon } = useCart();
+  const { lines, totalItems, totalCents: rrpTotalCents, updateQuantity, removeItem, coupon, state } = useCart();
   // Signed-in customers see the member price they'll actually be charged at
   // checkout; everyone else sees RRP (the cookie is only a display hint --
   // /api/checkout/cart verifies the session before charging).
@@ -101,7 +101,8 @@ export default function CartView({ isMember = false, customer = null, savedPostc
   // Members only, matching the field below: a code left in storage from a
   // previous session must not put a discount line on a guest cart that has
   // no way to apply or remove it.
-  const discountCents = isMember && coupon ? Math.min(coupon.discountCents || 0, subtotalCents) : 0;
+  // Only an amount worked out for this subtotal: after a cart change CouponField asks again.
+  const discountCents = isMember && coupon?.subtotalCents === subtotalCents ? Math.min(coupon.discountCents || 0, subtotalCents) : 0;
   const totalCents = subtotalCents - discountCents + (needsShipping ? shippingCents : 0);
   const gstCents = Math.round(totalCents / 11);
   const [loading, setLoading] = useState(false);
@@ -127,7 +128,30 @@ export default function CartView({ isMember = false, customer = null, savedPostc
     window.location.href = '/checkout';
   }
 
-  if (lines.length === 0) {
+  if (state === 'loading' || state === 'unavailable') {
+    return (
+      <main id="main-content" className="cart-page">
+        <section className="section">
+          <div className="container cart-hero">
+            <div>
+              <span className="eyebrow">Your cart</span>
+              {state === 'loading' ? (
+                <h1 role="status">Loading your cart…</h1>
+              ) : (
+                <>
+                  <h1>We could not load your cart.</h1>
+                  <p className="lead" role="alert">Your items are still saved on this device. Please refresh the page in a moment.</p>
+                </>
+              )}
+            </div>
+            <CartArt />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (state === 'empty') {
     return (
       <main id="main-content" className="cart-page">
         <section className="section">
@@ -261,7 +285,7 @@ export default function CartView({ isMember = false, customer = null, savedPostc
                   which is not the RRP a guest's cart is showing. */}
               {needsShipping ? <CartDelivery lines={lines} savedPostcode={savedPostcode} onQuote={setFreight} /> : null}
 
-              {isMember ? <CouponField /> : null}
+              {isMember ? <CouponField subtotalCents={subtotalCents} /> : null}
 
               {!isMember ? (
                 <div className="cart-member-note">

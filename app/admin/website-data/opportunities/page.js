@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminSeoOpportunities from '@/components/AdminSeoOpportunities';
 import AdminSeoTabs from '@/components/AdminSeoTabs';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchOpportunities, fetchPerformance } from '@/lib/api/adminSeoInsights';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Website Data opportunities|Teracom Solutions', BRAND),
@@ -28,6 +29,7 @@ export default async function AdminSeoOpportunitiesPage({ searchParams }) {
     counts = performance.counts || {};
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the list from the backend.';
   }
 

@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import AdminProductMerge from '@/components/AdminProductMerge';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { fetchMergeCandidates, fetchMergeHistory } from '@/lib/api/adminProductMerge';
 
 export const metadata = {
@@ -26,6 +27,7 @@ export default async function AdminProductMergePage() {
     history = Array.isArray(past) ? past : [];
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the duplicate products from the backend.';
   }
 

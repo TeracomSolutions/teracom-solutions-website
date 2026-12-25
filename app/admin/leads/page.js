@@ -5,9 +5,10 @@ import AdminHelpIcon from '@/components/AdminHelpIcon';
 import AdminLeadsTable from '@/components/AdminLeadsTable';
 import AdminTabs from '@/components/AdminTabs';
 import { LeadFinderBusinesses, LeadFinderEmails, LeadFinderFind, LeadFinderSettings } from '@/components/AdminLeadFinder';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchLeads } from '@/lib/api/adminLeads';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Leads|Teracom Solutions', BRAND),
@@ -23,6 +24,7 @@ export default async function AdminLeadsPage() {
     leads = await fetchLeads(token);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     leadsError = 'Unable to load the enquiries from the backend.';
   }
 

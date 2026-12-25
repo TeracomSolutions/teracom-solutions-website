@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 
 import AboutOpenSource from '@/components/AboutOpenSource';
 import AboutVersions from '@/components/AboutVersions';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchAbout } from '@/lib/api/adminAbout';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { formatBuildTime, formatReleased } from '@/lib/aboutView';
 import { CONSOLE_VERSION, CONSOLE_VERSIONS } from '@/lib/consoleVersions';
 import { WEBSITE_VERSION, WEBSITE_VERSIONS } from '@/lib/websiteVersions';
@@ -42,6 +43,7 @@ export default async function AdminAboutPage() {
     if (isSessionError(err)) {
       redirect('/admin/login');
     }
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to read the version from the backend.';
   }
 

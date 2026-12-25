@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchFormEdits } from '@/lib/api/forms';
 import { hasEdits } from '@/lib/onlineForms/edits';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { ONLINE_FORMS } from '@/lib/onlineForms';
 
 export const metadata = {
@@ -26,6 +27,7 @@ export default async function AdminFormTemplatesPage() {
     edits = (await fetchFormEdits(token))?.forms || {};
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     edits = null;
   }
 

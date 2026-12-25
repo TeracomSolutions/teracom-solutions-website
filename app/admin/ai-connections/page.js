@@ -7,11 +7,12 @@ import AdminAiEnvironments from '@/components/AdminAiEnvironments';
 import AdminAiGovernance from '@/components/AdminAiGovernance';
 import AdminAiTabs from '@/components/AdminAiTabs';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminTeraSettings from '@/components/AdminTeraSettings';
 import { getSupportOverview } from '@/lib/api/support';
 import { fetchAiAutoCheck, fetchAiProviders, fetchAiRouting, fetchGovernanceRules, listAiConnections } from '@/lib/api/adminAiConnections';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('AI Connections|Teracom Solutions', BRAND),
@@ -35,6 +36,7 @@ export default async function AdminAiConnectionsPage() {
     ]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the AI connections from the backend.';
   }
   // Health for the table and the diagram. If its feed fails the page still

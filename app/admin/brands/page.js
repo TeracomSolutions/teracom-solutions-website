@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation';
 
 import AdminBrands from '@/components/AdminBrands';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminStoreTabs from '@/components/AdminStoreTabs';
 import { listStoreBrands } from '@/lib/api/adminBrands';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Brands|Teracom Solutions', BRAND),
@@ -21,6 +22,7 @@ export default async function AdminBrandsPage() {
     brands = (await listStoreBrands(token)).brands || [];
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the brands from the backend.';
   }
 

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 
 import AdminChangePassword from '@/components/AdminChangePassword';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSessionSettings from '@/components/AdminSessionSettings';
 import AdminStaffUsers from '@/components/AdminStaffUsers';
@@ -11,7 +12,7 @@ import AdminTabs from '@/components/AdminTabs';
 import AdminTwoFactor from '@/components/AdminTwoFactor';
 import { getStaffSession, staffMe, staffMfaStatus } from '@/lib/api/adminAuth';
 import { listStaffUsers, fetchPermissionsCatalogue, listPermissionProfiles } from '@/lib/api/adminStaffUsers';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Your account|Teracom Solutions', BRAND),
@@ -33,6 +34,7 @@ export default async function AdminAccountPage() {
     status = mfa;
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load your account from the backend.';
   }
 
@@ -54,7 +56,7 @@ export default async function AdminAccountPage() {
     try {
       users = await listStaffUsers(token);
       try { catalogue = await fetchPermissionsCatalogue(token); } catch (err) { if (isSessionError(err)) redirect('/admin/login'); catalogue = null; }
-      try { permissionSets = await listPermissionProfiles(token); } catch (err) { if (isSessionError(err)) redirect('/admin/login'); permissionSets = []; }
+      try { permissionSets = await listPermissionProfiles(token); } catch (err) { if (isSessionError(err)) redirect('/admin/login'); permissionSets = null; }
     } catch (err) {
       if (isSessionError(err)) redirect('/admin/login');
       users = null;

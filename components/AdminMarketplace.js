@@ -34,14 +34,15 @@ export default function AdminMarketplace({ initial }) {
     Promise.all([
       marketplaceRequest('status'),
       marketplaceRequest('suppliers'),
-      fetch('/api/admin/connections').then((r) => r.json()),
-    ]).then(([statusData, suppliersData, connectionsData]) => {
-      const failed = [statusData, suppliersData, connectionsData].some((d) => !d || (d && d.error));
-      if (statusData && statusData.mode !== undefined) {
-        setStatus(statusData);
+      // Without access to Connections there is nothing to fetch; the key form says so.
+      initial && initial.connectionsRefused ? [] : fetch('/api/admin/connections').then((r) => r.json()).catch(() => null),
+    ]).then(([statusAnswer, suppliersAnswer, connectionsData]) => {
+      const failed = !statusAnswer.ok || !suppliersAnswer.ok || !Array.isArray(connectionsData);
+      if (statusAnswer.ok && statusAnswer.data) {
+        setStatus(statusAnswer.data);
       }
-      if (suppliersData && suppliersData.suppliers) {
-        setSuppliers(suppliersData.suppliers);
+      if (suppliersAnswer.ok && suppliersAnswer.data) {
+        setSuppliers(suppliersAnswer.data.suppliers || []);
       }
       if (Array.isArray(connectionsData)) {
         setConnections(connectionsData.filter((c) => c.key === 'marketplace' || (c.key && c.key.startsWith('mp_'))));
@@ -65,14 +66,14 @@ export default function AdminMarketplace({ initial }) {
         <p className={initial.notice.tone === 'bad' ? 'form-error' : 'admin-muted'} role="status">{initial.notice.text}</p>
       ) : null}
       {(error || !status) ? (
-        <p className="form-error" role="alert">{!status ? 'Unable to load all of the marketplace settings.' : error}</p>
+        <p className="form-error" role="alert">{!status ? 'The marketplace settings could not be loaded, so only the suppliers and drafts are shown. Reload the page to try again.' : error}</p>
       ) : null}
-      <MarketplaceSettings status={status} connection={findConnection(connections, 'marketplace')} onChanged={reload} />
-      <MarketplaceSuppliers suppliers={suppliers} connections={connections} selected={selected} onSelect={setSelected} onChanged={reload} />
-      <MarketplaceSearch status={status} suppliers={suppliers} selected={selected} defaultMarkup={defaultMarkup} onImported={() => setRefreshKey(refreshKey + 1)} />
-      <MarketplaceImport supplier={selectedSupplier} status={status} onImported={() => setRefreshKey(refreshKey + 1)} />
+      {status ? <MarketplaceSettings status={status} connection={findConnection(connections, 'marketplace')} onChanged={reload} /> : null}
+      <MarketplaceSuppliers suppliers={suppliers} connections={connections} connectionsRefused={Boolean(initial && initial.connectionsRefused)} selected={selected} onSelect={setSelected} onChanged={reload} />
+      {status ? <MarketplaceSearch status={status} suppliers={suppliers} selected={selected} defaultMarkup={defaultMarkup} onImported={() => setRefreshKey(refreshKey + 1)} /> : null}
+      {status ? <MarketplaceImport supplier={selectedSupplier} status={status} onImported={() => setRefreshKey(refreshKey + 1)} /> : null}
       <MarketplaceDrafts refreshKey={refreshKey} />
-      <MarketplaceOrders status={status} />
+      {status ? <MarketplaceOrders status={status} /> : null}
     </div>
   );
 }

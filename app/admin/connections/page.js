@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import AdminAccountingPlatform from '@/components/AdminAccountingPlatform';
 import AdminConnections from '@/components/AdminConnections';
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSoftware from '@/components/AdminSoftware';
 import AdminSocialAccounts from '@/components/AdminSocialAccounts';
@@ -15,7 +16,7 @@ import { PLATFORM_NAMES, capabilityRows, connectNotice, expiryText, expiryTone, 
 import { fetchTime, fetchZones } from '@/lib/api/adminTime';
 import { fetchZohoFlow } from '@/lib/api/adminZohoFlow';
 import { listSocialAccounts } from '@/lib/api/adminSocial';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { joinWebsiteConnections } from '@/lib/storedConnectionResults';
 import { websiteConnectionsFor } from '@/lib/websiteConnections';
 
@@ -83,6 +84,7 @@ export default async function AdminConnectionsPage({ searchParams }) {
     connections = joinWebsiteConnections(await listConnections(token), await websiteConnectionsFor(token));
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the connections from the backend.';
   }
 

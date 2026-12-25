@@ -4,9 +4,10 @@ import { notFound, redirect } from 'next/navigation';
 
 import AdminFormResend from '@/components/AdminFormResend';
 import AdminFormStatus from '@/components/AdminFormStatus';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import { fetchFormSubmission } from '@/lib/api/forms';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 import { setAdminZone } from '@/lib/adminFormat';
 import { zoneFor } from '@/lib/api/adminTime';
 import { KIND_LABELS, describeDestination } from '@/lib/formRouting';
@@ -33,6 +34,7 @@ export default async function AdminFormPage({ params }) {
     sub = await fetchFormSubmission(token, id);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     if (err.status === 404) notFound();
     loadError = 'Unable to load this form from the backend.';
   }

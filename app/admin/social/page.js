@@ -2,6 +2,7 @@ import { BRAND, retitle } from '@/lib/brand';
 import { redirect } from 'next/navigation';
 
 import AdminHelpIcon from '@/components/AdminHelpIcon';
+import AdminNoAccess from '@/components/AdminNoAccess';
 import AdminShell from '@/components/AdminShell';
 import AdminSocialCalendar from '@/components/AdminSocialCalendar';
 import AdminSocialCustomers from '@/components/AdminSocialCustomers';
@@ -14,7 +15,7 @@ import { connectOutcome } from '@/lib/socialFormat';
 import { listSpecials } from '@/lib/api/adminSpecials';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { specialPostDraft, specialsEmailDraft } from '@/lib/specials';
-import { isSessionError, requireAdminToken } from '@/lib/adminPage';
+import { isAccessError, isSessionError, requireAdminToken } from '@/lib/adminPage';
 
 export const metadata = {
   title: retitle('Social|Teracom Solutions', BRAND),
@@ -35,6 +36,7 @@ export default async function AdminSocialPage(props) {
     [accounts, updates] = await Promise.all([listSocialAccounts(token), listSocialUpdates(token)]);
   } catch (err) {
     if (isSessionError(err)) redirect('/admin/login');
+    if (isAccessError(err)) return <AdminNoAccess />;
     loadError = 'Unable to load the social accounts from the backend.';
   }
 
@@ -60,9 +62,10 @@ export default async function AdminSocialPage(props) {
 
   // Post it and Email trade customers on Store > Specials: the post comes already written.
   let draft = null;
+  let draftError = '';
   if (specialId || specialsEmail) {
     try {
-      const promos = await listSpecials(token);
+      const { promos } = await listSpecials(token);
       if (specialsEmail) {
         draft = specialsEmailDraft(promos, SITE_ORIGIN);
       } else {
@@ -71,6 +74,7 @@ export default async function AdminSocialPage(props) {
       }
     } catch (err) {
       if (isSessionError(err)) redirect('/admin/login');
+      draftError = 'The specials could not be loaded, so nothing has been written for you. Reload the page to try again.';
     }
   }
 
@@ -114,6 +118,7 @@ export default async function AdminSocialPage(props) {
           ? <p className="form-note-banner" role="status">{xOutcome.text}</p>
           : <p className="form-error" role="alert">{xOutcome.text} <Link href="/admin/connections#social">Open the X card</Link> to try again.</p>
       ) : null}
+      {draftError ? <p className="form-error" role="alert">{draftError}</p> : null}
 
       <AdminTabs
         ariaLabel="Social sections"

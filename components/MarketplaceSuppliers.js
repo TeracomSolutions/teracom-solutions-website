@@ -9,7 +9,7 @@ import { marketplaceRequest } from '../lib/marketplaceClient.js';
 // in use, an Add a supplier list for the rest (Australian ones first), and a
 // tile opens its full set-up page: what it is, where it ships from, how to
 // sign up, the key, Test and Connect.
-export default function MarketplaceSuppliers({ suppliers, connections, selected, onSelect, onChanged }) {
+export default function MarketplaceSuppliers({ suppliers, connections, connectionsRefused = false, selected, onSelect, onChanged }) {
   const [openName, setOpenName] = useState('');
   const [editing, setEditing] = useState('');
   const [adding, setAdding] = useState('');
@@ -129,6 +129,7 @@ export default function MarketplaceSuppliers({ suppliers, connections, selected,
       {open ? (
         <SupplierPage
           supplier={open}
+          connRefused={connectionsRefused}
           conn={open.connection_key ? findConnection(connections, open.connection_key) : null}
           result={open.connection_key ? results[open.connection_key] : null}
           editing={editing === open.connection_key}
@@ -149,7 +150,7 @@ export default function MarketplaceSuppliers({ suppliers, connections, selected,
   );
 }
 
-function SupplierPage({ supplier, conn, result, editing, busy, isSelected, onEdit, onSaved, onTest, onConnect, onUse, onHide, onClose }) {
+function SupplierPage({ supplier, conn, connRefused, result, editing, busy, isSelected, onEdit, onSaved, onTest, onConnect, onUse, onHide, onClose }) {
   const badge = supplierBadge(supplier);
   const key = supplier.connection_key;
   return (
@@ -203,7 +204,7 @@ function SupplierPage({ supplier, conn, result, editing, busy, isSelected, onEdi
         conn ? (
           <AdminConnectionForm connection={conn} onSaved={onSaved} onCancel={onEdit} />
         ) : (
-          <p className="form-error">Reload the page to set up this key.</p>
+          <p className="form-error">{connRefused ? 'You do not have access to Connections, where this key is kept. Ask an Administrator if you need it.' : 'Reload the page to set up this key.'}</p>
         )
       ) : null}
     </div>

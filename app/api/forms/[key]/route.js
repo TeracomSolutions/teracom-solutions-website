@@ -5,7 +5,7 @@ import { publicFormEdits, submitForm } from '@/lib/api/forms';
 import { applyFormEdits } from '@/lib/onlineForms/edits';
 import { FILE_RULES, agreementVersion, checkForm, cleanValues, fileExtension, findOnlineForm, identity, summarise, termsTitle } from '@/lib/onlineForms';
 import { checkSharedRateLimit, clientIpFromRequest, rateLimitResponse } from '@/lib/rateLimit';
-import { STARTED_FIELD, TRAP_FIELD, checkSubmission } from '@/lib/formGuard';
+import { ELAPSED_FIELD, NOT_SENT_MESSAGE, STARTED_FIELD, TRAP_FIELD, checkSubmission, onlyTimer } from '@/lib/formGuard';
 import { TERMS_VERSION } from '@/lib/termsDocument';
 import { TURNSTILE_FAILED_MESSAGE, verifyTurnstile } from '@/lib/turnstile';
 import { adminSessionToken, staffSessionIsValid } from '@/lib/adminApi';
@@ -72,9 +72,11 @@ export async function POST(req, props) {
   // The keyless spam guard (hidden field and timer only: a form full of names and
   // addresses would trip the text rules), then Turnstile.
   const guard = body?.guard && typeof body.guard === 'object' ? body.guard : {};
-  const verdict = checkSubmission({ trap: guard[TRAP_FIELD], started: guard[STARTED_FIELD] });
+  const verdict = checkSubmission({ trap: guard[TRAP_FIELD], started: guard[STARTED_FIELD], elapsed: guard[ELAPSED_FIELD] });
   if (verdict.spam) {
     console.warn('Form looked like spam', form.key, verdict.reasons.join(','), ip);
+    // Caught only by its timer, it may be a person: say it was not sent.
+    if (onlyTimer(verdict.reasons)) return NextResponse.json({ error: NOT_SENT_MESSAGE }, { status: 400 });
     return NextResponse.json({ ok: true, reference: '' });
   }
   const human = await verifyTurnstile(body?.turnstileToken, ip);

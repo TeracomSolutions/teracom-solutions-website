@@ -44,6 +44,7 @@ function SetForm({ initial, catalogue, onSave, onCancel, busy }) {
 
 // Account > Operator permissions: named sets of section levels to give to Limited access users.
 export default function AdminPermissionSets({ initialSets, catalogue }) {
+  const [loaded, setLoaded] = useState(Boolean(initialSets)); // null means the sets did not load
   const [sets, setSets] = useState(initialSets || []);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -59,6 +60,7 @@ export default function AdminPermissionSets({ initialSets, catalogue }) {
     try {
       await work();
       setSets(await call('', 'GET'));
+      setLoaded(true);
       setMessage(note);
       return true;
     } catch (err) {
@@ -87,7 +89,8 @@ export default function AdminPermissionSets({ initialSets, catalogue }) {
       {message && <p className="form-note-banner" role="status">{message}</p>}
       {editing === 'new' && <SetForm initial={{ permissions: {} }} catalogue={catalogue} onSave={save} onCancel={() => setEditing(null)} busy={busy} />}
       {editingRow && <SetForm key={editingRow.id} initial={editingRow} catalogue={catalogue} onSave={save} onCancel={() => setEditing(null)} busy={busy} />}
-      {sets.length === 0 && !editing ? <p className="admin-muted">No permission sets yet. Press New permission set to make one.</p> : null}
+      {!loaded ? <p className="form-error" role="alert">The permission sets could not be loaded. Reload the page to try again.</p> : null}
+      {loaded && sets.length === 0 && !editing ? <p className="admin-muted">No permission sets yet. Press New permission set to make one.</p> : null}
       {sets.length > 0 && (
         <div className="admin-table-wrap">
           <table className="admin-table">

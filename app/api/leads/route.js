@@ -6,7 +6,7 @@ import { publicUrl } from '@/lib/publicUrl';
 import { SITE_ORIGIN } from '@/lib/seo';
 import { ApiError } from '@/lib/api/client';
 import { checkSharedRateLimit, clientIpFromRequest } from '@/lib/rateLimit';
-import { STARTED_FIELD, TRAP_FIELD, checkSubmission } from '@/lib/formGuard';
+import { ELAPSED_FIELD, STARTED_FIELD, TRAP_FIELD, checkSubmission, onlyTimer } from '@/lib/formGuard';
 import { verifyTurnstile } from '@/lib/turnstile';
 
 // Spam/junk-CRM-data defence, not fraud defence (flagged in
@@ -58,16 +58,18 @@ export async function POST(req) {
   }
 
   // The keyless spam guard (lib/formGuard.js). A caught submission gets the
-  // same answer as a real one, so a bot learns nothing, and is not sent on.
+  // same answer as a real one, so a bot learns nothing, and is not sent on. One caught
+  // only by its timer may be a person, so the page says it was not sent.
   const verdict = checkSubmission({
     trap: lead[TRAP_FIELD],
     started: lead[STARTED_FIELD],
+    elapsed: lead[ELAPSED_FIELD],
     texts: [lead.message, lead.company],
     names: [lead.name],
   });
   if (verdict.spam) {
     console.warn('Lead submission looked like spam', verdict.reasons.join(','), clientIpFromRequest(req));
-    return NextResponse.redirect(publicUrl(`${returnPath}?lead=received#contact`, req), 303);
+    return NextResponse.redirect(publicUrl(`${returnPath}?lead=${onlyTimer(verdict.reasons) ? 'error' : 'received'}#contact`, req), 303);
   }
 
   // Checked before anything is written. A bot posting straight at this
